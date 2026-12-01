@@ -1,0 +1,25 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+env.txt
+
+# Keypairs (never commit private keys)
+keypairs/
+
+# Rust / Anchor build artifacts
+target/
+.anchor/
+test-ledger/
+**/*.rs.bk
+
+# Node / Frontend
+node_modules/
+app/node_modules/
+app/.next/
+app/out/
+app/dist/
+
+# Misc
+.DS_Store
+*.log

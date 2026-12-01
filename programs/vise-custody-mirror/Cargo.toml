@@ -1,0 +1,21 @@
+[package]
+name = "vise-custody-mirror"
+version = "0.1.0"
+description = "Isolated devnet Custody byte-mirror companion program for Vise Protocol"
+edition = "2021"
+rust-version = "1.84"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "vise_custody_mirror"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+
+[dependencies]
+anchor-lang = "0.32.3"
