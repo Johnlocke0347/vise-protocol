@@ -1,0 +1,61 @@
+{
+  "fetchedAtUtc": "2026-12-01T14:28:48.030Z",
+  "slot": 476199468,
+  "blockTime": 1796135327,
+  "accounts": {
+    "sol_custody": {
+      "pubkey": "7xS2gz2bTp3fwCC7knJvUWTEU9Tycczu6VhJYKgi1wdz",
+      "owner": "PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
+      "lamports": 14810884,
+      "dataLen": 2000,
+      "discriminatorHex": "01b830515d833f91",
+      "discriminatorBytes": [
+        1,
+        184,
+        48,
+        81,
+        93,
+        131,
+        63,
+        145
+      ],
+      "binPath": "data/fixtures/sol_custody_mainnet.bin"
+    },
+    "usdc_custody": {
+      "pubkey": "G18jKKXQwBbrHeiK3C9MRXhkHsLHf7XgCSisykV46EZa",
+      "owner": "PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
+      "lamports": 14810883,
+      "dataLen": 2000,
+      "discriminatorHex": "01b830515d833f91",
+      "discriminatorBytes": [
+        1,
+        184,
+        48,
+        81,
+        93,
+        131,
+        63,
+        145
+      ],
+      "binPath": "data/fixtures/usdc_custody_mainnet.bin"
+    },
+    "jlp_pool": {
+      "pubkey": "5BUwFW4nRbftYTDMbgxykoFWqWHPzahFSNAaaaJtVKsq",
+      "owner": "PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
+      "lamports": 102463178,
+      "dataLen": 2000,
+      "discriminatorHex": "f19a6d0411b16dbc",
+      "discriminatorBytes": [
+        241,
+        154,
+        109,
+        4,
+        17,
+        177,
+        109,
+        188
+      ],
+      "binPath": "data/fixtures/jlp_pool_mainnet.bin"
+    }
+  }
+}

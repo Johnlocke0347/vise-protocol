@@ -1,0 +1,110 @@
+{
+  "generatedAtUtc": "2026-12-01T14:48:30Z",
+  "programId": "PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
+  "custodiesVerified": {
+    "SOL": {
+      "pubkey": "7xS2gz2bTp3fwCC7knJvUWTEU9Tycczu6VhJYKgi1wdz",
+      "marketNaming": "SOL-collateral longs",
+      "dataLen": 2000,
+      "serializedStructLen": 1117,
+      "discriminatorHex": "01b830515d833f91",
+      "hourlyFundingDbps": 0
+    },
+    "USDC": {
+      "pubkey": "G18jKKXQwBbrHeiK3C9MRXhkHsLHf7XgCSisykV46EZa",
+      "marketNaming": "USDC-collateral shorts",
+      "dataLen": 2000,
+      "serializedStructLen": 1117,
+      "discriminatorHex": "01b830515d833f91",
+      "hourlyFundingDbps": 0
+    }
+  },
+  "poolFeeSplitVerified": {
+    "poolPubkey": "5BUwFW4nRbftYTDMbgxykoFWqWHPzahFSNAaaaJtVKsq",
+    "protocolShareBps": 2500,
+    "jlpShareBps": 7500,
+    "verifiedFrom": [
+      "jup-ag/docs perps/pool-account.mdx (lines 57, 64)",
+      "Live mainnet Pool account bytes (offset of Fees.protocolShareBps = 2500)"
+    ]
+  },
+  "singleStepCustodyExtrapolationReconciliation": {
+    "solCustody": [
+      {
+        "dtSecs": 5,
+        "prevLastUpdate": 1796135780,
+        "curLastUpdate": 1796135785,
+        "prevCumRate": "1088426126",
+        "actualCurCumRate": "1088426147",
+        "predictedCurCumRate": "1088426147",
+        "accumulatorUnitsError": 0,
+        "borrowCostErrorMicroUsdc": 0
+      },
+      {
+        "dtSecs": 4,
+        "prevLastUpdate": 1796135785,
+        "curLastUpdate": 1796135789,
+        "prevCumRate": "1088426147",
+        "actualCurCumRate": "1088426164",
+        "predictedCurCumRate": "1088426164",
+        "accumulatorUnitsError": 0,
+        "borrowCostErrorMicroUsdc": 0
+      },
+      {
+        "dtSecs": 3,
+        "prevLastUpdate": 1796135789,
+        "curLastUpdate": 1796135792,
+        "prevCumRate": "1088426164",
+        "actualCurCumRate": "1088426177",
+        "predictedCurCumRate": "1088426177",
+        "accumulatorUnitsError": 0,
+        "borrowCostErrorMicroUsdc": 0
+      }
+    ],
+    "usdcCustodyWithActiveBorrowLendDebt": [
+      {
+        "dtSecs": 2,
+        "prevCumRate": "255539215",
+        "actualCurCumRate": "255539219",
+        "predictedCurCumRate": "255539219",
+        "accumulatorUnitsError": 0,
+        "borrowCostErrorMicroUsdc": 0
+      }
+    ]
+  },
+  "realMainnetPositionBorrowFeeReconciliation": [
+    {
+      "positionPubkey": "GtEbykrwLsDYhCGGdC6DUSjfYZdRPcAUMAoH3VYvRQVh",
+      "collateralCustody": "7xS2gz2bTp3fwCC7knJvUWTEU9Tycczu6VhJYKgi1wdz",
+      "prevTxSignature": "4DjwZQgoWRisPqRNDVke217AZqRLk8rHBMPqv4KGFtcMGMeZBxrgpf4Yx3nkeZ1CSoC6rikChtBAbvGqkGEvV8EA",
+      "settleTxSignature": "5DLYRhJxh6ShrBrgP2wU7sTzc7EaiobCp82iyFptzxJgi14Y4FEzUJfUWNwoTt2pUc8b4D7uAU7V2LNtsqJACNAW",
+      "eventType": "InstantIncreasePositionEvent",
+      "prevBlockTime": 1796136432,
+      "settleBlockTime": 1796136462,
+      "intervalSecs": 30,
+      "prePositionSizeMicroUsd": "27724215589",
+      "closingCumulativeInterestRate": "1088429008",
+      "deltaCumulativeInterestRate": "125",
+      "actualFundingFeeMicroUsdc": 3466,
+      "computedFundingFeeMicroUsdc": 3466,
+      "floorWouldHaveBeenMicroUsdc": 3465,
+      "errorMicroUsdc": 0
+    },
+    {
+      "positionPubkey": "GtEbykrwLsDYhCGGdC6DUSjfYZdRPcAUMAoH3VYvRQVh",
+      "collateralCustody": "7xS2gz2bTp3fwCC7knJvUWTEU9Tycczu6VhJYKgi1wdz",
+      "prevTxSignature": "4YgkUKjSP78ci2rzdHTknJP53ZPk4rhboqjcNw9nxkctRVBZRSYD2XQHcUKLDNh3Faz7Andvn111ytFAxC6TizjR",
+      "settleTxSignature": "4DjwZQgoWRisPqRNDVke217AZqRLk8rHBMPqv4KGFtcMGMeZBxrgpf4Yx3nkeZ1CSoC6rikChtBAbvGqkGEvV8EA",
+      "eventType": "InstantDecreasePositionEvent",
+      "prevBlockTime": 1796135532,
+      "settleBlockTime": 1796136432,
+      "intervalSecs": 900,
+      "prePositionSizeMicroUsd": "27724215589",
+      "deltaCumulativeInterestRate": "3810",
+      "actualFundingFeeMicroUsdc": 105630,
+      "computedFundingFeeMicroUsdc": 105630,
+      "floorWouldHaveBeenMicroUsdc": 105629,
+      "errorMicroUsdc": 0
+    }
+  ]
+}

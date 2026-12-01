@@ -131,3 +131,26 @@ A credible financial primitive states its exact boundaries upfront rather than p
  * No Magical Rewind on Missed Settlement: If every keeper fails to settle a market before a busy mainnet Custody updates past expiry, the on-chain accumulator cannot be rolled backward. Vise handles this honestly via the SOL keeper incentive and explicit on-chain recording of exact drift seconds rather than introducing a centralized admin override.
  * Bounded Inline Book Capacity: Capping the single-account inline order book at 64 resting orders and 64 active maker ledgers keeps creation simple, deterministic, and fast under Solana's 10-kilobyte allocation ceiling. Scaling to hundreds of concurrent makers post-hackathon simply moves the book onto larger sharded or zero-copy realloc accounts without altering the settlement vault or Token-2022 strip primitive.
  * Focused Buyer Persona: Borrow-rate hedging is initially a tool for active multi-day Jupiter Perps traders, basis desks, and yield-sensitive JLP holders rather than casual 5-minute retail gamblers. Commercial viability rests on solving a real, recurring P&L leak on Solana's largest perp liquidity pool with zero trust assumptions and clean composability across the wider DeFi stack.
+
+## 10. Empirical Mainnet Verification & Binding Addenda Patch (Gate 1)
+
+Following empirical verification against live Solana mainnet-beta accounts (`PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu`) and official `jup-ag/docs`, the following verified specifications supersede any conflicting text above:
+
+1. **Canonical Program & Custody Layout**:
+   - Mainnet Program ID: `PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu`
+   - `Custody` Discriminator (`0..8`): `01b830515d833f91` (`sha256("account:Custody")[..8]`)
+   - Borsh serialized `Custody` length: `1117` bytes (allocated `2000` bytes on SOL/ETH/BTC/USDC/USDT Custodies; `1128` bytes on JupUSD Custody).
+   - Verified byte offsets: `assets.owned` (`222..230`, `u64`), `assets.locked` (`230..238`, `u64`), `fundingRateState.cumulativeInterestRate` (`262..278`, `u128` LE), `fundingRateState.lastUpdate` (`278..286`, `i64`), `fundingRateState.hourlyFundingDbps` (`286..294`, `u64`), `jumpRateState` (`minRateBps` `352..360`, `maxRateBps` `360..368`, `targetRateBps` `368..376`, `targetUtilizationRate` `376..384`), `debt` (`1004..1020`, `u128` LE), `borrowLendInterestsAccured` (`1020..1036`, `u128` LE).
+   - Scaling constants: `RATE_POWER = DEBT_POWER = 1_000_000_000` (`10^9`), `BPS_POWER = 10_000`, `HOURS_IN_YEAR = 8_760`.
+   - Active Borrow-Lend Debt Adjustment: Utilization uses `theoretically_owned = assets.owned + div_ceil(saturating_sub(debt, borrowLendInterestsAccured), 10^9)` and `total_locked = assets.locked + div_ceil(saturating_sub(debt, borrowLendInterestsAccured), 10^9)`.
+   - Rounding: Ceiling division (`div_ceil`) on jump-rate slope, `hourly_rate * dt / 3600`, and `delta_cum_rate * notional / 10^9`; floor division on `utilization`, `yearly_rate`, and `yearly_rate / 8760`. Reconciled against live mainnet single-step Custody updates and paid `fundingFeeUsd` events with `0` micro-USDC error.
+   - Curve Mode Guard: All 6 mainnet Custodies have `hourlyFundingDbps == 0`; Vise explicitly rejects `hourlyFundingDbps != 0`.
+2. **Collateral Custody Scope (Addendum A1)**:
+   - A position's borrow fee is governed by `position.collateralCustody.fundingRateState.cumulativeInterestRate`. A SOL-Custody market covers `SOL-collateral longs`; a USDC-Custody market covers `USDC-collateral shorts` only (never USDT/JupUSD shorts).
+3. **Bounded OrderBook & Market Parameters (Addenda A3, A4, A5)**:
+   - `MAX_ORDERS = 16`, `MAX_LEDGER_ENTRIES = 16`, `MAX_FILLS_PER_TX = 8`.
+   - `RateMarket` includes `min_order_qty: u64`, `adapter_version: u8`, `max_drift_secs: u64`, and `late_settled: u8`.
+   - Keeper bounty decays linearly: `100%` if `settlement_drift_secs <= 30`, `0%` at `>= 180`, remainder refunded to creator. Markets settle at epoch end within recorded drift (never claimed "exact").
+   - Permissionless `claim_for(owner)` sweeps maker proceeds to the maker's own token accounts and evicts empty zero-order ledger slots.
+4. **JLP Framing & Fee Split (Addendum A6)**:
+   - Live mainnet `Pool` (`5BUwFW4nRbftYTDMbgxykoFWqWHPzahFSNAaaaJtVKsq`) `fees.protocolShareBps = 2500` (25% protocol / 75% JLP pool), matching `jup-ag/docs`. Rate Short is strictly an approximate borrow-fee beta hedge with disclosed basis risk, never an exact JLP yield lock.

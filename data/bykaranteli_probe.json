@@ -1,0 +1,12 @@
+{
+  "url": "https://bykaranteli.com/api/public/jupiter?base=SOL&days=30",
+  "probedAtUtc": "2026-12-01T14:31:48Z",
+  "httpStatus": 401,
+  "response": {
+    "error": "An API key is required for programmatic access. Free keys come with a verified account. A header whose value expanded to nothing is dropped by curl before it is sent, so an unset variable can look like no header at all.",
+    "code": "key_required",
+    "reason": "none",
+    "docs": "https://bykaranteli.com/developers",
+    "get_key": "https://bykaranteli.com/dashboard/api"
+  }
+}
