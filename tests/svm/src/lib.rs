@@ -1,6 +1,9 @@
 #![allow(deprecated)]
 
 #[cfg(test)]
+mod clob_tests;
+
+#[cfg(test)]
 mod gate2_lifecycle_tests {
     use anchor_lang::{AccountDeserialize, InstructionData, ToAccountMetas};
     use litesvm::LiteSVM;

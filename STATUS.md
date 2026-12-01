@@ -60,6 +60,23 @@
 
 ---
 
-## Gate 3 — Inline Atomic Mint-Matching CLOB (In Progress)
+## Gate 3 — Inline Atomic Mint-Matching CLOB (`PASS`)
 - **Gate Start (`date -u`):** `2026-12-01T19:08:35Z` (`97.86h` remaining)
+- **Gate End (`date -u`):** `2026-12-01T19:33:41Z` (`97.44h` remaining)
+- **Items:**
+  - Zero-copy `OrderBook` (`4,424`B + `8`B discriminator = `4,432`B < `10,240`B per-ix allocation limit; `MAX_ORDERS = 16`, `MAX_LEDGER_ENTRIES = 16`, `MAX_TAPE_ENTRIES = 16`, three segregated CLOB escrow vaults): **PASS**
+  - Normalized pricing on implied `Rate Long` price in micro-USDC strictly bounded in `[1, r_max - 1]`, four intents (`BuyLong`, `SellLong`, `BuyShort`, `SellShort`), `IOC` and `post_only`, `min_order_qty`, deterministic self-trade block, maker-price execution, `MAX_FILLS_PER_TX = 8`: **PASS**
+  - All three execution engines across all 8 match combinations (Atomic Mint-Match `2` pairs, Atomic Merge-Match `2` pairs, Secondary Fills `4` pairs): **PASS**
+  - Embedded maker claim ledger + `claim_proceeds` + permissionless `claim_for(owner)` (Addendum A5) + `cancel_order` permanently unlocked before and after settlement: **PASS**
+  - Property fuzz of all 5 exact solvency & conservation invariants (`1,000` full on-chain SBF `LiteSVM` multi-actor sequences + `10,000` fast multi-actor engine sequences = `16,990`+ verified fills, all 4 vaults & both mints draining to exact `0` with `0` micro-USDC leak): **PASS**
+  - Adversarial suite (zero qty, `< min_order_qty`, bad prices `0 / r_max / u64::MAX`, `u64` overflow, forged Custody owner, SPL vs Token-2022 mismatch, early/duplicate settle, `OrderBookFull`, and `MAX_LEDGER_ENTRIES = 16` ledger-slot squatting defeated via auto-eviction & `claim_for`): **PASS**
+  - 8-fill SBF Compute Unit benchmark (`LiteSVM` on compiled `vise.so` across 8 distinct makers): Secondary = `25,349` CU, Atomic Mint-Match = `35,177` CU, Atomic Merge-Match = `35,236` CU (`< 18%` of `200,000` default tx CU limit): **PASS**
+- **Cuts:** None
+- **Devnet Tx Hashes:**
+  - `vise` (`J7Kq9jGTqRTd5DhT7FRc4Gf49S3gNZjN5T9Kej4h1KoK`) CLOB upgrade deploy tx: `2Bjp5q4ez7afgPaduywhZVRWQUf2tX9oZ8GEKW7G6mFzsjJNWTGRRUcaxNMLDdLSsJgikgjCRguMKwqNmewQssWi`
+- **Next Gate:** Gate 4 — Devnet + off-chain services
 
+---
+
+## Gate 4 — Devnet + Off-Chain Services (In Progress)
+- **Gate Start (`date -u`):** `2026-12-01T19:33:41Z` (`97.44h` remaining)
