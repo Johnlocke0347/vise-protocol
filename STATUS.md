@@ -40,5 +40,26 @@
 
 ---
 
-## Gate 2 — Core Protocol (In Progress)
+## Gate 2 — Core Protocol (`PASS`)
 - **Gate Start (`date -u`):** `2026-12-01T14:53:47Z` (`102.10h` remaining)
+- **Gate End (`date -u`):** `2026-12-01T19:08:35Z` (`97.86h` remaining)
+- **Items:**
+  - `RateMarket` zero-copy account (`432`B + `8`B discriminator = `440`B, alignment-safe `[u8; 16]` LE `u128` accumulators, explicit `_padding: [u8; 3]`, `min_order_qty: u64`, `adapter_version: u8`, `max_drift_secs: u64`, `late_settled: u8`): **PASS**
+  - `initialize_market` (`R_max` exact micro-USDC integer divisibility check, opening rate extrapolated to live `Clock::unix_timestamp`, segregated SPL Token USDC `settlement_vault`, two zero-decimal Token-2022 mints with `market` PDA sole mint authority and `freeze_authority = None`, escrowed SOL keeper bounty): **PASS**
+  - `mint_complete_set` & `redeem_complete_set` (exact `qty * r_max` micro-USDC collateralization & strict SPL vs Token-2022 separation): **PASS**
+  - `settle` (permissionless at/after `epoch_end`, forward extrapolation when `custody.last_update <= epoch_end`, non-rewound `settlement_drift_secs` recording + `late_settled` flag when `last_update > epoch_end`, linear bounty decay `100% <= 30s` to `0% >= 180s` with creator refund): **PASS**
+  - `redeem_long` & `redeem_short` (post-settlement redemption skipping 0-amount SPL transfers so zero-payout burns cleanly succeed down to 0 supply): **PASS**
+  - Companion `vise-custody-mirror` devnet byte-mirror program (`initialize_mirror`, chunked `write_custody_bytes`, `update_rate_state`, strict owner isolation from `adapter_version = 1`): **PASS**
+  - Tests (`cargo test` 11 unit tests + `tests/svm` 3 LiteSVM end-to-end tests: cloned mainnet SOL Custody full lifecycle draining `settlement_vault` to exact `0`, zero-sum conservation & zero-payout burn across zero/normal/cap-breaching/boundary regimes, and devnet mirror + midpoint `105s` 50% bounty decay + `200s` `late_settled` end-to-end): **PASS**
+  - Devnet deployment (`vise` `J7Kq9jGTqRTd5DhT7FRc4Gf49S3gNZjN5T9Kej4h1KoK` & `vise_custody_mirror` `GnDJWi6zpfxQeDtp98Mr57UzuAvDtZDqUCVHK7Jia3H6`): **PASS**
+- **Cuts:** None
+- **Devnet Program IDs & Tx Hashes:**
+  - `vise_custody_mirror` (`GnDJWi6zpfxQeDtp98Mr57UzuAvDtZDqUCVHK7Jia3H6`) deploy tx: `3TBXBgAUhjWPgjK4HjjzGBuGwJkamKpTRmivFoZXjmGBerenSEKY6bgfCt17BKWpYobsJWwNSRiqdQLL2xmXKNRu`
+  - `vise` (`J7Kq9jGTqRTd5DhT7FRc4Gf49S3gNZjN5T9Kej4h1KoK`) deploy tx: `rjrQKobpuAgBGk4dEBkRjs6HZSkaYUmm4WfwZzSpd7RcpDyMUE9WqSNwctMgkV5BGMw46DRF3zsqLeHkY7mkZgv`
+- **Next Gate:** Gate 3 — CLOB
+
+---
+
+## Gate 3 — Inline Atomic Mint-Matching CLOB (In Progress)
+- **Gate Start (`date -u`):** `2026-12-01T19:08:35Z` (`97.86h` remaining)
+

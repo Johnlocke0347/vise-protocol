@@ -247,8 +247,11 @@ checksum = "fcc3a5a235e3369c067f533057a847fe0b79f7a59f8fdc6c0511c15741680531"
 dependencies = [
  "anchor-lang",
  "spl-associated-token-account",
+ "spl-pod",
  "spl-token",
  "spl-token-2022",
+ "spl-token-group-interface",
+ "spl-token-metadata-interface",
 ]
 
 [[package]]

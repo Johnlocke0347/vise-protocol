@@ -1,0 +1,16 @@
+[package]
+name = "vise-svm-tests"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[dev-dependencies]
+anchor-lang = "0.32.3"
+bytemuck = "1.14"
+litesvm = "0.7"
+solana-sdk = "2.3"
+spl-token = { version = "8", features = ["no-entrypoint"] }
+spl-token-2022 = { version = "8", features = ["no-entrypoint"] }
+vise = { path = "../../programs/vise", features = ["no-entrypoint"] }
+vise-custody-mirror = { path = "../../programs/vise-custody-mirror", features = ["no-entrypoint"] }
