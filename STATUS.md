@@ -78,5 +78,29 @@
 
 ---
 
-## Gate 4 — Devnet + Off-Chain Services (In Progress)
+## Gate 4 — Devnet + Off-Chain Services (`PASS`)
 - **Gate Start (`date -u`):** `2026-12-01T19:33:41Z` (`97.44h` remaining)
+- **Gate End (`date -u`):** `2026-12-01T19:47:45Z` (`97.20h` remaining)
+- **Items:**
+  - `scripts/telemetry.ts` (live mainnet Jupiter Perps SOL & USDC Custody APR, utilization, borrow-lend debt adjustment, freshness lag, and devnet `vise-custody-mirror` sync): **PASS** (`SOL-collateral longs APR = 13.13%, util = 9.99%`; `USDC-collateral shorts APR = 5.74%, util = 60.71%`)
+  - `scripts/quoter.ts` (two-sided `BuyLong` + synthetic `BuyShort` programmatic quotes explicitly labeled `REFERENCE BOOTSTRAP QUOTER — NOT ORGANIC LIQUIDITY` per Addendum A7): **PASS**
+  - `scripts/keeper.ts` (permissionless expiry monitor reading `SYSVAR_CLOCK_PUBKEY` and executing `settle()` within `<= 30s` freshness window): **PASS**
+  - Flagship 7-Day `SOL-collateral longs` market deployed on devnet (`6VYrC4xPsQLvBoRBVpKY3tf6utL1C1nADhhSVKeFHxyp`, OrderBook `CD2iXPErvxqkUyu99SxDFTabWSgVzzL227zRvU9HyUvV`, `$100` notional, `150` bps cap, `R_max = $1.50`): **PASS**
+  - Ahead-of-schedule 7-Day `USDC-collateral shorts` market deployed on devnet (`2Yzn24PtuigFfH1WYqnAMd7PxxnPNyobH4KVfJevzFDp`, OrderBook `9BF8UPyQkH5XJ25B5nN6WYDGt5QRpP9pZn448qXTiR6b`, `$100` notional, `50` bps cap, `R_max = $0.50`, Addendum A8): **PASS**
+  - Real devnet Atomic Mint-Match via script (`zLHZzjtYZTAoCDKxbaPcXYjCFL41qCeE79xf4YYSiaMHCXgrrsRVMk1yrQP4tTxucthB7JPxfhSsMPPtdFmh5F6` on flagship + `2DGRnsnp46qEk64bPpRRAkuPrTWdSYSTKBvf8NkVLJ7fG6PcQdqkSoB88rmuMZcPMUVMTg2RiYnH4KJ2C1FmA9sj` on fast demo): **PASS**
+  - Keeper settles fast demo market `7m68rH8uFB42uW3PkPCTHzznetAWXf2y3fSTBSxewuyb` at expiry (`settlement_drift_secs = 0`, `payout_long = 17` uUSDC, `payout_short = 1,499,983` uUSDC, `100%` bounty `10,000,000` lamports paid): **PASS**
+  - Post-settlement redemptions drain all 4 demo vaults (`settlementVault = 0`, `usdcEscrow = 0`, `longEscrow = 0`, `shortEscrow = 0`) & both Token-2022 supplies (`0`, `0`) on devnet: **PASS**
+- **Cuts:** None
+- **Devnet Tx Hashes (`data/devnet_markets.json`):**
+  - Devnet 6-dec Test USDC Mint (`3L959FThiC1vprRJWdiwkSq4T95XzYibmB4qkiMctrno`): `4hRPwcjHncVsEcG9Z9rhGLCsknhHLTYWk945SVc2YpAk9F1d3EaQ8VMgicaiFs9ngFc2wdDtx6uHZYNPiS9or3x6`
+  - Custody Mirror Syncs: SOL (`3bxR1Nud5gsaPNFpnzLxe68GwWXNmNVT5JYgBrhmXg6a`) `5N3eaKscf1EyfuzBfb3gtzb5W3xnLJ1KDFEee9E5bud1bKRdb8yL8TAtvVn4T5VX9VHsxoEtHsZemdP7cYQHpc5u` | USDC (`4Spvc9JFXiHFzcefsoqiMy6gXrNvqdKzcajYv4RnvrMV`) `2EveTuMyLtnE2rkNwepCBH4VcJb4wAtuFE17EPvehaNXEvDJsKuKz5RP8mSFjK9H5VBrfAwr5eqarM54svyBZr2B`
+  - Flagship 7d `SOL-collateral longs` (`6VYrC4xPsQLvBoRBVpKY3tf6utL1C1nADhhSVKeFHxyp`): init `3yQ2gEU2xBiLmZCnYUhJNkAcA6SiaTXfKJ6kZGEouCBWANE1t1jVQzGUAatuXwsZuxqw3BoK6ei4284bXe1hcLd3` | book `5WJfsAPr9CFF3LCpXeAdYyLV7HrjAmNv2AHMZKVHKatFUNhn67RubtTHrgqE9sqgMfLm8bQstXH7TT6mZdH6C9XG` | Mint-Match `zLHZzjtYZTAoCDKxbaPcXYjCFL41qCeE79xf4YYSiaMHCXgrrsRVMk1yrQP4tTxucthB7JPxfhSsMPPtdFmh5F6` | Secondary `3bYCMbx2fMURhjEbDx1gJV2YAng4NYPUNSppLYSsxkPbTNdY2ASe4bPGbz5nHJJkXNcsuMMFFsu8n2uisdQ2h5fk` | Bootstrap Quotes `5VuLP85UGGg7W2Pf4WWcCNPSZ8sPHEHN3Tdhc2ATYRkGaw4BkZmtm5rBQfqzefCyQpCgTFkVi6dLbE1eebrzJ9qj`
+  - Fast Demo `SOL-collateral longs` (`7m68rH8uFB42uW3PkPCTHzznetAWXf2y3fSTBSxewuyb`): init `5JNExTtqqAtkGcBNrGCeRte88szq8URg8GsWSami7sMbuth7bgbeHi7WTttqQrd6ndzottsAbAjuuGu9VmDHME7t` | Mint-Match `2DGRnsnp46qEk64bPpRRAkuPrTWdSYSTKBvf8NkVLJ7fG6PcQdqkSoB88rmuMZcPMUVMTg2RiYnH4KJ2C1FmA9sj` | Keeper Settle `34hWxU6XqWq1anGeGmWXoh456pXb4NHAHYfhahktYxMq9r7XkjkbH1JGaAxzJJ636Jt8KFehPk9UJhdy3e99UkqW` | Redeem Short `4SHfm9ADWTVePfGwCN5bcHQ2WrkwWJRCBF638Jp5xuvoCV3gpxhKxXBbk7Afg2Y2Qm4bMStuRY6YV34Ubp8ZyXDz` | Redeem Long `2Y5DhagiD6km8dMD6pryxUDZj49znusSiXuuH2befHWdpNpuGyMUcS8DM8fddAYSRDUoTBtp4gqv5A7wCzx9452j`
+  - 7d `USDC-collateral shorts` (`2Yzn24PtuigFfH1WYqnAMd7PxxnPNyobH4KVfJevzFDp`): init `4WSy9sCAp2pzfc5nYPxyZhRmhcSUVna6N7w5gVMCSgChdn9HEuyun5UCZKiKUtHjQCo74sn1eTkEi43N8WXncFZ5` | book `zcfie5Mrw59bEcgXsjxNZfurvJuPDKNXKWaypBHESYbiTJMQpdKyQYmn5pxF11XaqF35qUVm9TezMk7kjmQ7Xkt` | Bootstrap Quotes `Gj4CaFoyiWJPz8v5qLWp1qDoz2ay93qWFHpyjPwHWrjKJWThaHew96XQRQrQHNtGgyxP6QMNMvaUNR8gboDaKps`
+- **Next Gate:** Gate 5 — Frontend
+
+---
+
+## Gate 5 — Institutional Dark Terminal Frontend (In Progress)
+- **Gate Start (`date -u`):** `2026-12-01T19:47:45Z` (`97.20h` remaining)
+

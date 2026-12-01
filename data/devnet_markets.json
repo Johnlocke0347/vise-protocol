@@ -1,0 +1,136 @@
+{
+  "generatedAtIso": "2026-12-01T19:44:30.380Z",
+  "cluster": "devnet",
+  "programs": {
+    "vise": "J7Kq9jGTqRTd5DhT7FRc4Gf49S3gNZjN5T9Kej4h1KoK",
+    "viseCustodyMirror": "GnDJWi6zpfxQeDtp98Mr57UzuAvDtZDqUCVHK7Jia3H6"
+  },
+  "collateral": {
+    "usdcMint": "3L959FThiC1vprRJWdiwkSq4T95XzYibmB4qkiMctrno",
+    "decimals": 6,
+    "disclosure": "Devnet 6-decimal SPL Token test collateral mint controlled by deployer for interactive devnet trading & testing (Circle's devnet USDC mint is non-mintable).",
+    "mintSetupTx": "4hRPwcjHncVsEcG9Z9rhGLCsknhHLTYWk945SVc2YpAk9F1d3EaQ8VMgicaiFs9ngFc2wdDtx6uHZYNPiS9or3x6"
+  },
+  "wallets": {
+    "deployer": "DB97mEg5LCYnxb1HvDjbGgQqbkpvgfcCGErd72DXF6uu",
+    "quoter": "3gtsELmjDFWSfJbJjFGpgZ5ndYQAuN7UuY74giVHyHZ3",
+    "keeper": "Ffdw2vYKWZCezq12X4MekxsXxzXVXu6Zveequw6nbUAH",
+    "bootstrapQuoterDisclosure": "REFERENCE BOOTSTRAP QUOTER (Addendum A7): Quotes posted by this wallet are transparent programmatic bootstrap liquidity seeded from live mainnet Jupiter Custody borrow APR, NOT organic third-party market-maker flow."
+  },
+  "custodyMirrors": {
+    "sol": {
+      "mirrorPda": "3bxR1Nud5gsaPNFpnzLxe68GwWXNmNVT5JYgBrhmXg6a",
+      "canonicalMainnetCustody": "7xS2gz2bTp3fwCC7knJvUWTEU9Tycczu6VhJYKgi1wdz",
+      "scopeName": "SOL-collateral longs",
+      "syncTxSignatures": [
+        "5N3eaKscf1EyfuzBfb3gtzb5W3xnLJ1KDFEee9E5bud1bKRdb8yL8TAtvVn4T5VX9VHsxoEtHsZemdP7cYQHpc5u"
+      ]
+    },
+    "usdc": {
+      "mirrorPda": "4Spvc9JFXiHFzcefsoqiMy6gXrNvqdKzcajYv4RnvrMV",
+      "canonicalMainnetCustody": "G18jKKXQwBbrHeiK3C9MRXhkHsLHf7XgCSisykV46EZa",
+      "scopeName": "USDC-collateral shorts",
+      "syncTxSignatures": [
+        "2EveTuMyLtnE2rkNwepCBH4VcJb4wAtuFE17EPvehaNXEvDJsKuKz5RP8mSFjK9H5VBrfAwr5eqarM54svyBZr2B"
+      ]
+    }
+  },
+  "markets": {
+    "flagshipSol7d": {
+      "name": "SOL-collateral longs (7-Day Flagship)",
+      "accumulatorScope": "SOL Custody fundingRateState.cumulativeInterestRate (SOL-collateral longs)",
+      "custody": "3bxR1Nud5gsaPNFpnzLxe68GwWXNmNVT5JYgBrhmXg6a",
+      "epochStartSeed": 1796154207,
+      "market": "6VYrC4xPsQLvBoRBVpKY3tf6utL1C1nADhhSVKeFHxyp",
+      "orderBook": "CD2iXPErvxqkUyu99SxDFTabWSgVzzL227zRvU9HyUvV",
+      "settlementVault": "7WUtsYhgV1EtfW7qk2DuqfPHeQzqmtmfHPt3gRkF8yZJ",
+      "longMint": "hxrtqw3HFP7EfFZrVQ7o3LFzpXApdGPTm1XDfL8kj3e",
+      "shortMint": "EsxNU2JgEWJjxku2ETX47y5oDUDtCU6DCJAdyEnwo6Ki",
+      "usdcEscrowVault": "ETqgVD4pifXdjc66yLxWH6XtSC2s2NEApFyNymhx785Y",
+      "longEscrowVault": "6kR8mgjxcZ1ihM1sEj6z3yFj41y5ngTYvtVGi4bZWyAs",
+      "shortEscrowVault": "FBrx8w7E4Xyz1LHeH1h1txz5pjDQC9xUWjiujjZqdAUL",
+      "notionalPerContractMicroUsdc": 100000000,
+      "capBps": 150,
+      "rMaxMicroUsdc": 1500000,
+      "txSignatures": {
+        "initializeMarket": "3yQ2gEU2xBiLmZCnYUhJNkAcA6SiaTXfKJ6kZGEouCBWANE1t1jVQzGUAatuXwsZuxqw3BoK6ei4284bXe1hcLd3",
+        "initializeOrderBook": "5WJfsAPr9CFF3LCpXeAdYyLV7HrjAmNv2AHMZKVHKatFUNhn67RubtTHrgqE9sqgMfLm8bQstXH7TT6mZdH6C9XG",
+        "initialBootstrapQuotes": "3WiixXZtPBKL71u5BxjfD7V28prbmeXXUyA11bwF8SjicfWLjonJf5wQPZt8Lk2L3CeNnTAfasGQXrwX5FTgkYHb",
+        "atomicMintMatch": "zLHZzjtYZTAoCDKxbaPcXYjCFL41qCeE79xf4YYSiaMHCXgrrsRVMk1yrQP4tTxucthB7JPxfhSsMPPtdFmh5F6",
+        "secondaryFill": "3bYCMbx2fMURhjEbDx1gJV2YAng4NYPUNSppLYSsxkPbTNdY2ASe4bPGbz5nHJJkXNcsuMMFFsu8n2uisdQ2h5fk",
+        "refreshedBootstrapQuotes": "5VuLP85UGGg7W2Pf4WWcCNPSZ8sPHEHN3Tdhc2ATYRkGaw4BkZmtm5rBQfqzefCyQpCgTFkVi6dLbE1eebrzJ9qj"
+      }
+    },
+    "fastDemoSol": {
+      "name": "SOL-collateral longs (40s Fast-Settling Demo — Settled & Drained)",
+      "accumulatorScope": "SOL Custody fundingRateState.cumulativeInterestRate (SOL-collateral longs)",
+      "custody": "3bxR1Nud5gsaPNFpnzLxe68GwWXNmNVT5JYgBrhmXg6a",
+      "epochStartSeed": 1796154214,
+      "market": "7m68rH8uFB42uW3PkPCTHzznetAWXf2y3fSTBSxewuyb",
+      "orderBook": "EBEKnkN1UJ9dAxZZZgcqphCTfEZyu73EoJCA6nbNpaJT",
+      "settlementVault": "9gPiNXy1PnCQiyFvqEL6kFeFcd6AbpfewDysdxYbwRF1",
+      "longMint": "3W9RRbmzTNptDcWyoV3gKDCAEvuCcWqLxwDCWWytjpW5",
+      "shortMint": "LAGNF3dbwV4YBmLrERHHZ4pt36dLa683TjDv8F1pRAF",
+      "usdcEscrowVault": "GvtQj6NuMfKjvdGBVW9JuF8ktTn9rZsEKJq6fVHbVGDh",
+      "longEscrowVault": "DnyCyFa4E1keFgyKCbUyz62e4KGdCSnXdXsRHmFUuo25",
+      "shortEscrowVault": "x1S5StvnyGSD2arqSB8YhZEnVNgrHXuMhWFJRyGxnNR",
+      "notionalPerContractMicroUsdc": 100000000,
+      "capBps": 150,
+      "rMaxMicroUsdc": 1500000,
+      "settlementReport": {
+        "market": "7m68rH8uFB42uW3PkPCTHzznetAWXf2y3fSTBSxewuyb",
+        "settler": "Ffdw2vYKWZCezq12X4MekxsXxzXVXu6Zveequw6nbUAH",
+        "txSignature": "34hWxU6XqWq1anGeGmWXoh456pXb4NHAHYfhahktYxMq9r7XkjkbH1JGaAxzJJ636Jt8KFehPk9UJhdy3e99UkqW",
+        "epochEnd": 1796154255,
+        "settledAt": 1796154256,
+        "settlementDriftSecs": 0,
+        "settlementLagSecs": 1,
+        "lateSettled": false,
+        "payoutLongMicroUsdc": 17,
+        "payoutShortMicroUsdc": 1499983,
+        "keeperBountyPaidLamports": 10000000,
+        "creatorBountyRefundedLamports": 0,
+        "statusNote": "Settled at epoch end within recorded drift (0s)"
+      },
+      "postRedemptionVaultBalances": {
+        "settlementVault": 0,
+        "usdcEscrowVault": 0,
+        "longEscrowVault": 0,
+        "shortEscrowVault": 0,
+        "longMintSupply": 0,
+        "shortMintSupply": 0
+      },
+      "txSignatures": {
+        "initializeMarket": "5JNExTtqqAtkGcBNrGCeRte88szq8URg8GsWSami7sMbuth7bgbeHi7WTttqQrd6ndzottsAbAjuuGu9VmDHME7t",
+        "initializeOrderBook": "5HcQJit29nhpGa3ya3VaKgDeEXsrnoGapsu1mswfvqtg46hxjp1i3Ukb4XCRupKn9oWc1CnTbMA1s9CccNA4iF1R",
+        "bootstrapQuotes": "3ozebohsc61tChMMiNCBPT5cDQA4YmmuT8tt4UXzYpUANiArAcF1vfze282tzUqGwyLH6RgZNPtg8HwcUfieR6q",
+        "atomicMintMatch": "2DGRnsnp46qEk64bPpRRAkuPrTWdSYSTKBvf8NkVLJ7fG6PcQdqkSoB88rmuMZcPMUVMTg2RiYnH4KJ2C1FmA9sj",
+        "keeperSettle": "34hWxU6XqWq1anGeGmWXoh456pXb4NHAHYfhahktYxMq9r7XkjkbH1JGaAxzJJ636Jt8KFehPk9UJhdy3e99UkqW",
+        "unwindAndRedeemShort": "4SHfm9ADWTVePfGwCN5bcHQ2WrkwWJRCBF638Jp5xuvoCV3gpxhKxXBbk7Afg2Y2Qm4bMStuRY6YV34Ubp8ZyXDz",
+        "redeemLong": "2Y5DhagiD6km8dMD6pryxUDZj49znusSiXuuH2befHWdpNpuGyMUcS8DM8fddAYSRDUoTBtp4gqv5A7wCzx9452j"
+      }
+    },
+    "usdcShorts7d": {
+      "name": "USDC-collateral shorts (7-Day Market)",
+      "accumulatorScope": "USDC Custody fundingRateState.cumulativeInterestRate (USDC-collateral shorts only — excludes USDT/JupUSD shorts)",
+      "custody": "4Spvc9JFXiHFzcefsoqiMy6gXrNvqdKzcajYv4RnvrMV",
+      "epochStartSeed": 1796154267,
+      "market": "2Yzn24PtuigFfH1WYqnAMd7PxxnPNyobH4KVfJevzFDp",
+      "orderBook": "9BF8UPyQkH5XJ25B5nN6WYDGt5QRpP9pZn448qXTiR6b",
+      "settlementVault": "hz2cNzEhUDAASQodwgt3XEihFVtk7D1fNcqmEkhqgso",
+      "longMint": "BCseDugvA54pWdajPku41DHDhLc7nFrVinhnYho4pgWT",
+      "shortMint": "3xM4XXwqVxq4TcxuL8M7UtmEougkhYpXSbr7bYz2Azti",
+      "usdcEscrowVault": "Eh79LVBHArPpAbQk5dvqAM3M62nPZmwLkP1CCH2JSHSp",
+      "longEscrowVault": "AtGc93UjEUQWc8njCzR54raqPdTZb1fZExz8GDsRahFw",
+      "shortEscrowVault": "9EVa79kaoexT5snftAJzwY1BpeBKtYTxwVt2xpVq3Fme",
+      "notionalPerContractMicroUsdc": 100000000,
+      "capBps": 50,
+      "rMaxMicroUsdc": 500000,
+      "txSignatures": {
+        "initializeMarket": "4WSy9sCAp2pzfc5nYPxyZhRmhcSUVna6N7w5gVMCSgChdn9HEuyun5UCZKiKUtHjQCo74sn1eTkEi43N8WXncFZ5",
+        "initializeOrderBook": "zcfie5Mrw59bEcgXsjxNZfurvJuPDKNXKWaypBHESYbiTJMQpdKyQYmn5pxF11XaqF35qUVm9TezMk7kjmQ7Xkt",
+        "bootstrapQuotes": "Gj4CaFoyiWJPz8v5qLWp1qDoz2ay93qWFHpyjPwHWrjKJWThaHew96XQRQrQHNtGgyxP6QMNMvaUNR8gboDaKps"
+      }
+    }
+  }
+}

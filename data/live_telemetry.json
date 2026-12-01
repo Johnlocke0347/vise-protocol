@@ -1,0 +1,37 @@
+{
+  "fetchedAtUnix": 1796154465,
+  "fetchedAtIso": "2026-12-01T19:47:45.000Z",
+  "source": "solana-mainnet-beta (PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu)",
+  "custodies": {
+    "sol": {
+      "marketScopeLabel": "SOL-collateral longs",
+      "custody": "7xS2gz2bTp3fwCC7knJvUWTEU9Tycczu6VhJYKgi1wdz",
+      "assetsOwned": "4698001680039760",
+      "assetsLocked": "469425114561671",
+      "activeDebt": "0",
+      "utilizationPct": 9.992,
+      "hourlyBorrowRateScaled": "14988",
+      "hourlyBorrowPct": 0.001499,
+      "annualizedBorrowAprPct": 13.1295,
+      "cumulativeInterestRate": "1088503951",
+      "extrapolatedCumulativeRateNow": "1088504022",
+      "lastUpdate": 1796154448,
+      "freshnessLagSecs": 17
+    },
+    "usdc": {
+      "marketScopeLabel": "USDC-collateral shorts",
+      "custody": "G18jKKXQwBbrHeiK3C9MRXhkHsLHf7XgCSisykV46EZa",
+      "assetsOwned": "91811802317350",
+      "assetsLocked": "15028671442309",
+      "activeDebt": "103592015673868096122275",
+      "utilizationPct": 60.7054,
+      "hourlyBorrowRateScaled": "6552",
+      "hourlyBorrowPct": 0.000655,
+      "annualizedBorrowAprPct": 5.7396,
+      "cumulativeInterestRate": "255573347",
+      "extrapolatedCumulativeRateNow": "255573364",
+      "lastUpdate": 1796154456,
+      "freshnessLagSecs": 9
+    }
+  }
+}
