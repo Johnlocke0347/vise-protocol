@@ -3,7 +3,7 @@
 **Target Length:** 2 minutes 45 seconds (~375 spoken words at steady institutional pacing)  
 **Pre-Recording Checklist:**
 1. Open the Vise Terminal (Vercel production URL or `http://localhost:3000`) at `1920×1080` (100% browser zoom, dark mode).
-2. Switch Phantom browser extension to **Solana Devnet** with ≥ `0.1` Devnet SOL.
+2. Switch Phantom browser extension to **Solana Devnet** (`Settings > Developer Settings > Testnet Mode`) with ≥ `0.1` Devnet SOL.
 3. Have a second browser tab ready on Solscan Devnet (`https://solscan.io/?cluster=devnet`) to click straight into the live transaction you execute.
 
 ---
@@ -29,7 +29,7 @@
 ### [0:55 – 1:48] Live Devnet Phantom Trade: 1-Click Faucet + Atomic Mint-Match (Screen: Connect Phantom -> 1-Click Faucet -> Trade Ticket -> Unified Book -> Solvency Panel)
 **Visual:**  
 1. Click **Select Wallet** -> connect **Phantom** (Devnet).  
-2. Click **`Get 1,000 Test USDC (Devnet)`**—show the instant server-minted Test USDC confirmation and wallet balance jumping by `+$1,000.00`.  
+2. Click **`Get 1,000 Test USDC (Devnet)`**—show the instant server-minted Test USDC confirmation (backed by the dedicated `faucet-authority` keypair) and wallet balance jumping by `+$1,000.00`.  
 3. Point to the **Unified Normalized Order Book** showing `ASK (BuyShort)` tagged **`BOOTSTRAP`** (explicitly noting it is a transparent programmatic bootstrap quoter, not organic liquidity).  
 4. Under **`Cap Borrow Cost`**, enter **`2`** contracts, click **`Cross Best Quote`**, and click **`Buy 2 Rate Long`**. Approve in Phantom.  
 5. As soon as the green confirmation banner appears, point directly to:
@@ -39,7 +39,7 @@
 > **Narration:**  
 > "Let's trade live on Solana Devnet with Phantom. Any judge with zero Test USDC can click **`Get 1,000 Test USDC (Devnet)`** right in the ticket to mint Devnet collateral instantly.  
 > On the unified CLOB, our transparent bootstrap quoter is resting a USDC `Buy Short` order—rendered as a synthetic Ask on Rate Long. Neither side manually mints complete sets.  
-> I'll buy 2 Rate Longs across that quote. In a single atomic transaction—clocking just 35,177 compute units even across 8 distinct makers thanks to batched CPIs via `ExecutionPlan`—Vise routes both sides' USDC into the settlement vault, mints 2 Token-2022 Longs directly to Phantom, and credits 2 Shorts to the maker's embedded claim ledger.  
+> I'll buy 2 Rate Longs across that quote. In a single atomic transaction—clocking just 25.3k to 35.2k compute units across 8 distinct makers thanks to batched CPIs via `ExecutionPlan`—Vise routes both sides' USDC into the settlement vault, mints 2 Token-2022 Longs directly to Phantom, and credits 2 Shorts to the maker's embedded claim ledger.  
 > Look at the tape: **`MINT-MATCH`**. And on the right, the Live Solvency Proof panel updates from Devnet RPC with every invariant reading **`EXACT (0 ERR)`**."
 
 ---

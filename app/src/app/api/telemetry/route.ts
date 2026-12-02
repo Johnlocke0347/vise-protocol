@@ -124,7 +124,9 @@ export async function GET() {
     }
     const payload = {
       fetchedAtUnix: nowSec,
+      fetchedAtIso: new Date(nowSec * 1000).toISOString(),
       live: true,
+      stale: false,
       custodies: {
         sol: decodeCustody(
           "SOL-collateral longs",
@@ -143,6 +145,14 @@ export async function GET() {
     cachedTelemetry = { expiresAt: nowMs + CACHE_TTL_MS, payload };
     return NextResponse.json(payload, { headers });
   } catch {
-    return NextResponse.json({ ...fallbackTelemetry, live: false }, { headers });
+    return NextResponse.json(
+      {
+        ...fallbackTelemetry,
+        live: false,
+        stale: true,
+        staleReason: "Mainnet RPC unreachable — displaying cached Custody snapshot",
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   }
 }

@@ -5,6 +5,7 @@ import {
   TOKEN_PROGRAM_ID,
   createAssociatedTokenAccountIdempotentInstruction,
   createMintToInstruction,
+  getAccount,
   getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
 import { NextRequest, NextResponse } from "next/server";
@@ -13,16 +14,18 @@ import devnetMarkets from "@/data/devnet_markets.json";
 export const dynamic = "force-dynamic";
 
 const ALLOWED_DEVNET_USDC_MINT = "3L959FThiC1vprRJWdiwkSq4T95XzYibmB4qkiMctrno";
+const MAINNET_GENESIS_HASH = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
 const FAUCET_AMOUNT_UI = 1_000;
 const FAUCET_AMOUNT_RAW = BigInt(FAUCET_AMOUNT_UI) * 1_000_000n;
 
-// Simple per-instance in-memory rate limits
+// Per-instance in-memory rate limits (complemented by stateless on-chain >= 1,000 balance guard)
 const WALLET_COOLDOWN_MS = 60_000; // 1 request per wallet / 60s
 const IP_WINDOW_MS = 3_600_000; // 10 requests per IP / hour
 const IP_MAX_REQUESTS = 10;
 
 const walletLastMint = new Map<string, number>();
 const ipRequestTimestamps = new Map<string, number[]>();
+const verifiedNonMainnetRpcUrls = new Set<string>();
 
 const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 
@@ -31,7 +34,7 @@ function decodeBase58(input: string): Uint8Array {
   for (let i = 0; i < input.length; i++) {
     const c = BASE58_ALPHABET.indexOf(input[i]);
     if (c < 0) {
-      throw new Error("Invalid base58 character in mint authority keypair");
+      throw new Error("Invalid mint authority keypair encoding");
     }
     let carry = c;
     for (let j = 0; j < bytes.length; j++) {
@@ -89,28 +92,60 @@ function resolveDevnetRpcUrl(): string {
   return "https://api.devnet.solana.com";
 }
 
+function parseKeypairSecretSafely(raw: string): Keypair {
+  try {
+    if (raw.startsWith("[")) {
+      const arr = JSON.parse(raw);
+      return Keypair.fromSecretKey(Uint8Array.from(arr));
+    }
+    return Keypair.fromSecretKey(decodeBase58(raw));
+  } catch {
+    // Never include secret bytes or raw env string in thrown errors or logs
+    throw new Error("Invalid TEST_USDC_MINT_AUTHORITY_KEYPAIR format");
+  }
+}
+
+/**
+ * Loads the dedicated Devnet Test USDC mint authority keypair:
+ * - Production / Vercel: strictly `process.env.TEST_USDC_MINT_AUTHORITY_KEYPAIR`
+ * - Local dev only (`NODE_ENV !== "production"`): falls back to `MINT_AUTHORITY_KEYPAIR_PATH`
+ *   (default `../keypairs/faucet-authority.json`). Never reads `deployer.json` and never logs key material.
+ */
 function loadMintAuthorityKeypair(): Keypair {
   const rawEnv = process.env.TEST_USDC_MINT_AUTHORITY_KEYPAIR?.trim();
   if (rawEnv) {
-    if (rawEnv.startsWith("[")) {
-      const arr = JSON.parse(rawEnv);
-      return Keypair.fromSecretKey(Uint8Array.from(arr));
-    }
-    return Keypair.fromSecretKey(decodeBase58(rawEnv));
+    return parseKeypairSecretSafely(rawEnv);
   }
 
-  // Local dev fallback ONLY (never active in production/Vercel builds)
   if (process.env.NODE_ENV !== "production") {
-    const localDeployerPath = path.resolve(process.cwd(), "..", "keypairs", "deployer.json");
-    if (fs.existsSync(localDeployerPath)) {
-      const arr = JSON.parse(fs.readFileSync(localDeployerPath, "utf-8"));
-      return Keypair.fromSecretKey(Uint8Array.from(arr));
+    const repoRoot = path.resolve(process.cwd(), "..");
+    const customPath = process.env.MINT_AUTHORITY_KEYPAIR_PATH?.trim();
+    const candidatePath = customPath
+      ? path.isAbsolute(customPath)
+        ? customPath
+        : path.resolve(repoRoot, customPath)
+      : path.resolve(repoRoot, "keypairs", "faucet-authority.json");
+
+    if (path.basename(candidatePath) === "deployer.json") {
+      throw new Error("Refusing to use deployer.json as Test USDC faucet mint authority");
+    }
+    if (fs.existsSync(candidatePath)) {
+      return parseKeypairSecretSafely(fs.readFileSync(candidatePath, "utf-8").trim());
     }
   }
 
   throw new Error(
-    "Devnet Test USDC faucet mint authority is not configured (set TEST_USDC_MINT_AUTHORITY_KEYPAIR)"
+    "Devnet Test USDC faucet mint authority is not configured (set TEST_USDC_MINT_AUTHORITY_KEYPAIR to your faucet-authority keypair)"
   );
+}
+
+async function assertNotMainnetCluster(conn: Connection, rpcUrl: string): Promise<void> {
+  if (verifiedNonMainnetRpcUrls.has(rpcUrl)) return;
+  const genesisHash = await conn.getGenesisHash();
+  if (genesisHash === MAINNET_GENESIS_HASH) {
+    throw new Error("Refusing to run Test USDC faucet against Solana mainnet-beta");
+  }
+  verifiedNonMainnetRpcUrls.add(rpcUrl);
 }
 
 async function confirmHttp(conn: Connection, signature: string, timeoutMs = 30_000): Promise<void> {
@@ -144,7 +179,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid Solana recipient public key" }, { status: 400 });
     }
 
-    // Strict Devnet mint guard
+    // Strict Devnet mint & cluster guard
     const configuredMint = devnetMarkets.collateral.usdcMint;
     if (configuredMint !== ALLOWED_DEVNET_USDC_MINT || devnetMarkets.cluster !== "devnet") {
       return NextResponse.json(
@@ -153,7 +188,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Rate limiting: 1/60s per wallet, 10/hour per IP
+    // In-memory rate limits: 1/60s per wallet, 10/hour per IP
     const now = Date.now();
     const walletKey = recipientPk.toBase58();
     const lastWalletHit = walletLastMint.get(walletKey);
@@ -180,16 +215,37 @@ export async function POST(req: NextRequest) {
     }
 
     const rpcUrl = resolveDevnetRpcUrl();
-    const mintAuthority = loadMintAuthorityKeypair();
-    const mintPk = new PublicKey(ALLOWED_DEVNET_USDC_MINT);
     const conn = new Connection(rpcUrl, "confirmed");
+    await assertNotMainnetCluster(conn, rpcUrl);
 
+    const mintPk = new PublicKey(ALLOWED_DEVNET_USDC_MINT);
     const recipientAta = getAssociatedTokenAddressSync(
       mintPk,
       recipientPk,
       true,
       TOKEN_PROGRAM_ID
     );
+
+    // Stateless on-chain guard: refuse if the wallet's Test USDC ATA already holds >= 1,000 Test USDC
+    let existingBalance = 0n;
+    try {
+      const ataInfo = await getAccount(conn, recipientAta, "confirmed", TOKEN_PROGRAM_ID);
+      existingBalance = ataInfo.amount;
+    } catch {
+      existingBalance = 0n;
+    }
+    if (existingBalance >= FAUCET_AMOUNT_RAW) {
+      return NextResponse.json(
+        {
+          error: `Wallet already holds ${(Number(existingBalance) / 1e6).toLocaleString("en-US", {
+            maximumFractionDigits: 2,
+          })} Devnet Test USDC (faucet refuses balances >= 1,000 Test USDC).`,
+        },
+        { status: 400 }
+      );
+    }
+
+    const mintAuthority = loadMintAuthorityKeypair();
 
     const tx = new Transaction().add(
       createAssociatedTokenAccountIdempotentInstruction(
@@ -232,8 +288,15 @@ export async function POST(req: NextRequest) {
       explorerUrl: `https://solscan.io/tx/${signature}?cluster=devnet`,
     });
   } catch (err: any) {
-    const msg = err?.message ?? "Devnet Test USDC faucet error";
-    const status = msg.includes("not configured") ? 503 : 500;
+    const msg =
+      typeof err?.message === "string" && err.message.length > 0
+        ? err.message
+        : "Devnet Test USDC faucet error";
+    const status = msg.includes("not configured")
+      ? 503
+      : msg.includes("Refusing")
+      ? 403
+      : 500;
     return NextResponse.json({ error: msg }, { status });
   }
 }

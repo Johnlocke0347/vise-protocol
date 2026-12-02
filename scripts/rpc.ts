@@ -67,3 +67,26 @@ export function loadKeypair(name: "deployer" | "quoter" | "keeper"): Keypair {
   const raw = JSON.parse(fs.readFileSync(kpPath, "utf-8"));
   return Keypair.fromSecretKey(Uint8Array.from(raw));
 }
+
+/**
+ * Loads the dedicated Devnet Test USDC mint authority keypair from
+ * `MINT_AUTHORITY_KEYPAIR_PATH` (default: `keypairs/faucet-authority.json`).
+ * Never falls back to `deployer.json` and never logs key material.
+ */
+export function loadMintAuthorityKeypair(): Keypair {
+  const repoRoot = path.resolve(__dirname, "..");
+  const envPath = process.env.MINT_AUTHORITY_KEYPAIR_PATH?.trim();
+  const kpPath = envPath
+    ? path.isAbsolute(envPath)
+      ? envPath
+      : path.resolve(repoRoot, envPath)
+    : path.resolve(repoRoot, "keypairs", "faucet-authority.json");
+
+  if (!fs.existsSync(kpPath)) {
+    throw new Error(
+      `Mint authority keypair not found at ${kpPath}. Set MINT_AUTHORITY_KEYPAIR_PATH or create keypairs/faucet-authority.json and run spl-token authorize.`
+    );
+  }
+  const raw = JSON.parse(fs.readFileSync(kpPath, "utf-8"));
+  return Keypair.fromSecretKey(Uint8Array.from(raw));
+}

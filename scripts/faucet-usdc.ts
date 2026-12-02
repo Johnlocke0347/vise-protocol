@@ -6,31 +6,28 @@ import {
   createMintToInstruction,
   getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
-import { createConnection, loadKeypair, withRetry } from "./rpc";
+import { createConnection, loadMintAuthorityKeypair, withRetry } from "./rpc";
 
 export async function mintDevnetTestUsdcTo(recipient: PublicKey, amountUsdc = 2_500): Promise<string> {
   const conn = createConnection("devnet");
-  const deployer = loadKeypair("deployer");
-  const mintKpPath = path.resolve(__dirname, "..", "keypairs", "devnet-usdc-mint.json");
-  const mintKp = JSON.parse(fs.readFileSync(mintKpPath, "utf-8"));
-  const usdcMint = PublicKey.unique(); // placeholder overwritten below
-  void usdcMint;
-  const { Keypair } = await import("@solana/web3.js");
-  const mintPubkey = Keypair.fromSecretKey(Uint8Array.from(mintKp)).publicKey;
+  const mintAuthority = loadMintAuthorityKeypair();
+  const manifestPath = path.resolve(__dirname, "..", "data", "devnet_markets.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8"));
+  const mintPubkey = new PublicKey(manifest.collateral.usdcMint);
 
   const recipientAta = getAssociatedTokenAddressSync(mintPubkey, recipient, true);
   const rawAmt = BigInt(Math.round(amountUsdc * 1_000_000));
   const tx = new Transaction().add(
     createAssociatedTokenAccountIdempotentInstruction(
-      deployer.publicKey,
+      mintAuthority.publicKey,
       recipientAta,
       recipient,
       mintPubkey
     ),
-    createMintToInstruction(mintPubkey, recipientAta, deployer.publicKey, rawAmt)
+    createMintToInstruction(mintPubkey, recipientAta, mintAuthority.publicKey, rawAmt)
   );
   return await withRetry("mintDevnetTestUsdcTo", () =>
-    sendAndConfirmTransaction(conn, tx, [deployer])
+    sendAndConfirmTransaction(conn, tx, [mintAuthority])
   );
 }
 

@@ -4,8 +4,9 @@
 
 - **Zero External Oracles:** No Pyth, Switchboard, Chainlink, or centralized resolver. `vise` deserializes Jupiter Perps' live on-chain `Custody` account directly inside the settlement instruction.
 - **Zero Liquidation Inside Vise:** Every strip pair (`1 Rate Long` + `1 Rate Short`) is 100% pre-collateralized in a segregated SPL Token USDC settlement vault by exact `R_max` micro-USDC before a single Token-2022 strip can exist.
-- **Unified Atomic Mint-Matching Inline CLOB:** Directional USDC traders (`Buy Long` vs `Buy Short`) match directly in a single normalized Rate Long price space `[1, R_max - 1]`, atomically minting fresh complete sets into the settlement vault in one transaction (`35,177` CU at 8 distinct maker fills).
+- **Unified Atomic Mint-Matching Inline CLOB:** Directional USDC traders (`Buy Long` vs `Buy Short`) match directly in a single normalized Rate Long price space `[1, R_max - 1]`, atomically minting fresh complete sets into the settlement vault in one transaction (**`25.3k–35.2k` CU for 8 fills** across 8 distinct makers).
 - **Empirically Reconciled to `0` Micro-USDC:** Verified against live Solana mainnet Jupiter Perps `Custody` byte layouts, active borrow-lend `debt` adjustments, single-step Custody updates, and real paid mainnet `fundingFeeUsd` events with **0 micro-USDC error**.
+- **Devnet Demo vs. Mainnet Scope:** The live interactive Devnet demo runs on the isolated `vise-custody-mirror` byte-mirror (`adapter_version = 2`, mirroring live mainnet Custody state onto Devnet) with a 6-decimal Devnet Test USDC mint. **Mainnet-beta is currently read-only telemetry and reconciliation** (`adapter_version = 1` targets canonical mainnet Jupiter Perps Custodies directly).
 
 ---
 
@@ -31,7 +32,7 @@ Jupiter Perps charges leveraged traders a one-way variable hourly borrow fee pai
 
 ## 2. Concrete Worked Example (Exact Numbers)
 
-Consider the flagship **7-day `SOL-collateral longs`** market (`SOL Custody` `fundingRateState.cumulativeInterestRate`):
+Consider the flagship **7-day `SOL-collateral longs`** market (`SOL Custody` `fundingRateState.cumulativeInterestRate`, verified mainnet floor `minRateBps = 1000` = `10.0%` APR ⇒ `~0.19%` minimum over 7 days):
 - **Notional per contract:** `$100.00` (`100,000,000` micro-USDC)
 - **7-day borrow-rate cap:** `150 bps` (`1.50%` over 7 days ≈ `78.21%` annualized)
 - **Exact collateral ceiling (`R_max`):** `$100.00 × 150 / 10,000 = $1.50` (`1,500,000` micro-USDC) per contract
@@ -42,7 +43,7 @@ The trader buys **`100` Rate Long** contracts (`100 × $100 = $10,000` fixed hed
 
 | 7-Day Realized SOL Borrow Rate | Paid to Jupiter Perps | Vise Rate Long Payout (`100` strips) | Net 7-Day Financing Cost (`Jupiter - Vise + $25`) |
 | --- | ---: | ---: | ---: |
-| **0.15% (Quiet Market)** | `$15.00` | `$15.00` (`$0.15`/strip) | **`$25.00` (exact fixed carry)** |
+| **0.20% (Near-Floor Quiet Market, ~10.4% APR)** | `$20.00` | `$20.00` (`$0.20`/strip) | **`$25.00` (exact fixed carry)** |
 | **1.00% (Utilization Spike)** | `$100.00` | `$100.00` (`$1.00`/strip) | **`$25.00` (exact fixed carry)** |
 | **1.50% (Exact Cap Hit)** | `$150.00` | `$150.00` (`$1.50`/strip) | **`$25.00` (exact fixed carry)** |
 | **2.00% (Tail Cap Breach)** | `$200.00` | `$150.00` (capped at `R_max`) | **`$75.00`** (`$125.00` saved vs `$200` unhedged, zero Vise liquidation) |
@@ -52,7 +53,7 @@ A participant buys **`100` Rate Short** contracts for **`$125.00`** upfront (eco
 
 | 7-Day Realized SOL Borrow Rate | Vise Rate Short Payout (`100` strips) | Vise Strip P&L (`Payout - $125`) | Approximate JLP Borrow-Fee Offset (with Basis Risk) |
 | --- | ---: | ---: | --- |
-| **0.15% (Quiet Market)** | `$135.00` (`$1.35`/strip) | **`+$10.00`** | Offsets compressed variable SOL borrow-fee revenue |
+| **0.20% (Near-Floor Quiet Market, ~10.4% APR)** | `$130.00` (`$1.30`/strip) | **`+$5.00`** | Offsets near-floor variable SOL borrow-fee revenue |
 | **1.00% (Utilization Spike)** | `$50.00` (`$0.50`/strip) | **`-$75.00`** | Offset by higher realized SOL borrow fees earned by JLP |
 | **1.50%+ (Cap Hit / Breach)** | `$0.00` (clean zero-payout burn) | **`-$125.00`** (max loss fixed) | Zero liquidation; capped downside at upfront `$125.00` |
 
@@ -139,7 +140,8 @@ app/                              # Standalone Vercel-ready Next.js 14 + React 1
 - **Strict SPL Token vs Token-2022 Segregation:** Collateral (`settlement_vault`, `usdc_escrow_vault`) is strictly standard SPL Token (`Tokenkeg...`), while strip mints (`long_mint`, `short_mint`) and strip escrows (`long_escrow_vault`, `short_escrow_vault`) are strictly zero-decimal Token-2022 (`TokenzQd...`).
 - **Strict Adapter Isolation:** `adapter_version = 1` enforces `custody.owner == PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu` (mainnet Jupiter Perps); `adapter_version = 2` enforces `custody.owner == GnDJWi6zpfxQeDtp98Mr57UzuAvDtZDqUCVHK7Jia3H6` (isolated devnet byte-mirror). Mainnet markets can never read devnet mirror accounts.
 - **Carry Regime & Jump-Curve Risk Panel:** Defaults to the exact on-chain Jupiter `JumpRateState` piecewise-linear curve extracted from mainnet fixtures (**SOL Custody:** `10%` floor → `35%` at `80%` kink → `150%` max; **USDC Custody:** `0%` floor → `8.5%` at `90%` kink → `15%` max), plotting live utilization, target kink, Vise fixed strip APR, and Vise epoch cap ceiling — alongside an honest **30d Realized Carry (Calm Regime)** toggle (`12.87%`–`14.46%` APR) showing why Rate Long protection is inexpensive to lock in before utilization crosses the kink.
-- **1-Click Devnet Test USDC Faucet for Judges:** Judges connecting Phantom or Solflare on Devnet can click **`Get 1,000 Test USDC (Devnet)`** directly in the Execution Ticket. `/api/faucet-usdc` validates the recipient `PublicKey`, enforces rate limits (`1/60s` per wallet, `10/hr` per IP) and strict Devnet mint binding (`3L959FThiC1vprRJWdiwkSq4T95XzYibmB4qkiMctrno`), creates the recipient ATA if missing, and mints `1,000` Test USDC server-side using `TEST_USDC_MINT_AUTHORITY_KEYPAIR` without ever exposing any keypair to the browser.
+- **1-Click Devnet Test USDC Faucet for Judges:** Judges connecting Phantom or Solflare on Devnet can click **`Get 1,000 Test USDC (Devnet)`** directly in the Execution Ticket. `/api/faucet-usdc` validates the recipient `PublicKey`, enforces a **stateless on-chain balance guard** (refuses any wallet whose Test USDC ATA already holds `>= 1,000` Test USDC), enforces per-wallet (`1/60s`) and per-IP (`10/hr`) rate limits, refuses Solana mainnet-beta by both RPC URL check and on-chain genesis hash verification, enforces strict Devnet mint binding (`3L959FThiC1vprRJWdiwkSq4T95XzYibmB4qkiMctrno`), and mints a fixed `1,000` Test USDC server-side using the dedicated **`faucet-authority`** keypair (`TEST_USDC_MINT_AUTHORITY_KEYPAIR`, never `deployer.json`) without ever exposing or logging key material.
+- **Stale Telemetry & Devnet Cluster Guardrails:** Mainnet Custody telemetry (`/api/telemetry`) is read-only and cached for 10s; if mainnet RPC is unreachable, the terminal displays a visible **`STALE DATA · <UTC timestamp>`** badge on the cached snapshot. If a connected wallet holds `0` Devnet SOL or fails a cluster check, the ticket prompts: *"Switch Phantom to Devnet (Settings > Developer Settings > Testnet Mode)"*.
 
 ---
 
@@ -162,7 +164,7 @@ Every instruction transition is verified against five strict integer equalities 
   - All 8 `(taker_intent, maker_intent)` CLOB crossing pairs + post-settlement `cancel_order` / `claim_proceeds` / full 4-vault drain to `0`
   - Adversarial suite (zero qty, `< min_order_qty`, bad prices `0 / R_max / u64::MAX`, `u64` overflow, forged Custody owner, SPL vs Token-2022 mismatch, early/duplicate settle, `OrderBookFull`, and `MAX_LEDGER_ENTRIES = 16` ledger-slot squatting defeated via auto-eviction & permissionless `claim_for`)
   - **1,000 Full On-Chain SBF `LiteSVM` Randomized Multi-Actor Sequences:** all 5 invariants + exact `0` vault drain + `0` micro-USDC leak verified at 100% of steps (`45` Secondary + `459` Mint-Match + `1` Merge-Match)
-- **Verified 8-Fill SBF Compute Unit Benchmark (`MAX_FILLS_PER_TX = 8`, 8 distinct maker wallets, CPIs batched outside matching loop via `ExecutionPlan`):**
+- **Verified 8-Fill SBF Compute Unit Benchmark (`25.3k–35.2k` CU for 8 fills; `MAX_FILLS_PER_TX = 8`, 8 distinct maker wallets, CPIs batched outside matching loop via `ExecutionPlan`):**
   - **8-Fill Secondary Sweep:** **`25,349` CU** (`fills=8`, `distinct_makers_credited=8`, `remaining_orders=0`)
   - **8-Fill Atomic Mint-Match Sweep:** **`35,177` CU** (`fills=8`, `distinct_makers_credited=8`, `remaining_orders=0`)
   - **8-Fill Atomic Merge-Match Sweep:** **`35,236` CU** (`fills=8`, `distinct_makers_credited=8`, `remaining_orders=0`)
@@ -183,28 +185,29 @@ pnpm test:svm -- --nocapture
 # 4. Standard production Next.js build (burner wallet strictly dead-code-eliminated)
 pnpm --filter vise-app build
 
-# 5. Playwright Chromium Devnet E2E (Jump-Rate Curve + 1-Click Faucet + Atomic Mint-Match)
+# 5. Playwright Chromium Devnet E2E (uses dedicated faucet-authority key, never deployer.json)
 NEXT_PUBLIC_DEVNET_BURNER=true pnpm --filter vise-app build
-TEST_USDC_MINT_AUTHORITY_KEYPAIR="$(cat keypairs/deployer.json)" pnpm --filter vise-app test:e2e
+TEST_USDC_MINT_AUTHORITY_KEYPAIR="$(cat keypairs/faucet-authority.json)" pnpm --filter vise-app test:e2e
 ```
 
 ### Vercel Deployment & Judging-Window Rollover (Submission: Dec 8, 2026 21:00 UTC · Judging: Dec 9–15, 2026)
 
 `app/` is self-contained with zero workspace package dependencies and zero production filesystem reads outside `app/`:
 
-1. **Import `Johnlocke0347/vise-protocol` in Vercel** and set **Root Directory** to `app` (Next.js preset auto-detected; `pnpm install && pnpm build`).
-2. **Set Server-Side Environment Variables in Vercel** (see [`app/.env.example`](app/.env.example)):
+1. **Isolate Devnet Test USDC Mint Authority (One-Time Setup):** Create a dedicated `keypairs/faucet-authority.json` (gitignored, funded with ~0.5 Devnet SOL for faucet ATA rent & tx fees) and transfer SPL mint authority of `3L959FThiC1vprRJWdiwkSq4T95XzYibmB4qkiMctrno` from `deployer.json` to `faucet-authority.json` via `spl-token authorize`. Scripts default to `MINT_AUTHORITY_KEYPAIR_PATH=keypairs/faucet-authority.json` and never use `deployer.json` for minting.
+2. **Import `Johnlocke0347/vise-protocol` in Vercel** and set **Root Directory** to `app` (Next.js preset auto-detected; `pnpm install && pnpm build`).
+3. **Set Server-Side Environment Variables in Vercel** (see [`app/.env.example`](app/.env.example)):
    - `MAINNET_RPC_URL` — Mainnet Solana RPC URL (Helius recommended; falls back to `api.mainnet-beta.solana.com`)
    - `DEVNET_RPC_URL` — Devnet Solana RPC URL (Helius recommended; falls back to `api.devnet.solana.com`)
-   - `TEST_USDC_MINT_AUTHORITY_KEYPAIR` — Devnet Test USDC mint authority keypair JSON byte array or base58 string (powers `/api/faucet-usdc` for judges; **never** prefix with `NEXT_PUBLIC_`)
+   - `TEST_USDC_MINT_AUTHORITY_KEYPAIR` — Dedicated **`keypairs/faucet-authority.json`** keypair (JSON byte array or base58 string, **never** `deployer.json`, **never** prefix with `NEXT_PUBLIC_`)
    - Leave `NEXT_PUBLIC_DEVNET_BURNER` **unset** in production so the Playwright burner adapter is dead-code-eliminated from all client bundles.
-3. **Roll Fresh 14-Day Markets Before Judging (Dec 6–7):** Run `pnpm roll:judging --dry-run` to preview, then `pnpm roll:judging` to deploy fresh 14-day `SOL-collateral longs` (`cap_bps=300`, `R_max=$3.00`) and `USDC-collateral shorts` (`cap_bps=200`, `R_max=$2.00`) markets with deep 8-level bootstrap quotes covering the entire **Dec 9–15, 2026** judging window, atomically updating `data/devnet_markets.json` and `app/src/data/devnet_markets.json` before pushing to trigger a Vercel redeploy.
+4. **Roll Fresh 14-Day Markets Before Judging (Dec 6–7):** Run `pnpm roll:judging --dry-run` to preview, then `pnpm roll:judging` to deploy fresh 14-day `SOL-collateral longs` (`cap_bps=300`, `R_max=$3.00`, `~78.21%` APR cap) and `USDC-collateral shorts` (`cap_bps=60`, `R_max=$0.60`, `~15.64%` APR cap tightly matched to the verified `15.0%` mainnet USDC curve max) markets with deep 8-level bootstrap quotes covering the entire **Dec 9–15, 2026** judging window, atomically updating `data/devnet_markets.json` and `app/src/data/devnet_markets.json` before pushing to trigger a Vercel redeploy.
 
 ---
 
 ## 6. Live Solana Devnet Deployments & Verified Tx Hashes
 
-All Devnet transactions below are verified `finalized` with `err: null` on Solana Devnet (`data/devnet_markets.json`):
+All **`19/19` unique Devnet transactions** recorded in `data/devnet_markets.json` (plus program deploy and browser E2E transactions listed below) are verified `finalized` with `err: null` on Solana Devnet:
 
 ### Deployed Programs & Shared Infrastructure
 | Component | Devnet Address | Solscan Devnet Link |

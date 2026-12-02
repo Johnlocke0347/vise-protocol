@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import devnetManifest from "@/data/devnet_markets.json";
+import fallbackTelemetry from "@/data/live_telemetry.json";
 import {
   INTENT_BUY_LONG,
   INTENT_BUY_SHORT,
@@ -49,6 +50,18 @@ function formatMicroUsdc(val: bigint | number, decimals = 6): string {
   });
 }
 
+function formatUtcTimestamp(tel: any): string {
+  const iso: string | undefined = tel?.fetchedAtIso;
+  if (iso && typeof iso === "string") {
+    return iso.replace("T", " ").slice(0, 16) + " UTC";
+  }
+  const unix = Number(tel?.fetchedAtUnix ?? 0);
+  if (unix > 0) {
+    return new Date(unix * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+  }
+  return "unknown time";
+}
+
 async function confirmSignatureHttp(
   connection: { getSignatureStatuses: (sigs: string[], cfg?: any) => Promise<any> },
   signature: string,
@@ -92,6 +105,7 @@ export function ViseTerminal() {
   const [loading, setLoading] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [faucetLoading, setFaucetLoading] = useState<boolean>(false);
+  const [walletClusterWarning, setWalletClusterWarning] = useState<boolean>(false);
   const [statusBanner, setStatusBanner] = useState<{
     kind: "ok" | "error";
     text: string;
@@ -111,8 +125,16 @@ export function ViseTerminal() {
           publicKey
         ),
         fetch("/api/telemetry", { cache: "no-store" })
-          .then((r) => r.json())
-          .catch(() => null),
+          .then(async (r) => {
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return await r.json();
+          })
+          .catch(() => ({
+            ...fallbackTelemetry,
+            live: false,
+            stale: true,
+            staleReason: "Telemetry endpoint unreachable — displaying cached Custody snapshot",
+          })),
       ]);
       setMarketState(liveState);
       if (telRes) setTelemetry(telRes);
@@ -237,12 +259,17 @@ export function ViseTerminal() {
       const sig = await sendTransaction(tx, connection, { preflightCommitment: "confirmed" });
       await confirmSignatureHttp(connection, sig);
 
+      setWalletClusterWarning(false);
       setStatusBanner({ kind: "ok", text: desc, txSig: sig });
       await refreshAll();
     } catch (err: any) {
+      const msg = String(err?.message ?? "Transaction failed");
+      if (/blockhash|network|cluster|devnet|mainnet|simulation|accountnotfound|insufficient/i.test(msg)) {
+        setWalletClusterWarning(true);
+      }
       setStatusBanner({
         kind: "error",
-        text: err?.message ?? "Transaction failed",
+        text: msg,
       });
     } finally {
       setSubmitting(false);
@@ -360,6 +387,34 @@ export function ViseTerminal() {
               Util {usdcTel ? `${usdcTel.utilizationPct.toFixed(1)}%` : "60.7%"}
             </span>
           </div>
+          {telemetry && (telemetry.live === false || telemetry.stale) ? (
+            <>
+              <div className="telemetry-divider" />
+              <span
+                id="telemetry-stale-badge"
+                className="tag tag-warn mono"
+                title={
+                  telemetry.staleReason ??
+                  "Mainnet telemetry RPC unreachable; showing cached snapshot"
+                }
+                style={{ fontSize: 10.5, whiteSpace: "nowrap" }}
+              >
+                STALE DATA · {formatUtcTimestamp(telemetry)}
+              </span>
+            </>
+          ) : telemetry?.live ? (
+            <>
+              <div className="telemetry-divider" />
+              <span
+                id="telemetry-live-badge"
+                className="tag tag-pass mono"
+                title={`Mainnet Custody read-only telemetry fetched ${formatUtcTimestamp(telemetry)}`}
+                style={{ fontSize: 10.5, whiteSpace: "nowrap" }}
+              >
+                LIVE
+              </span>
+            </>
+          ) : null}
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -508,6 +563,31 @@ export function ViseTerminal() {
                     ? "Minting 1,000 Test USDC on Devnet..."
                     : "Get 1,000 Test USDC (Devnet)"}
                 </button>
+              )}
+              {connected && ((marketState && marketState.userSolLamports === 0) || walletClusterWarning) && (
+                <div
+                  id="devnet-cluster-hint"
+                  className="disclosure-note"
+                  style={{
+                    marginTop: 6,
+                    borderColor: "rgba(245, 158, 11, 0.45)",
+                    background: "rgba(245, 158, 11, 0.08)",
+                    color: "#fcd34d",
+                    fontSize: 11,
+                  }}
+                >
+                  <strong>Devnet Required (0 Devnet SOL detected):</strong> Switch Phantom to Devnet
+                  (Settings &gt; Developer Settings &gt; Testnet Mode) and grab Devnet SOL from{" "}
+                  <a
+                    href="https://faucet.solana.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ color: "#fde68a", textDecoration: "underline" }}
+                  >
+                    faucet.solana.com
+                  </a>
+                  .
+                </div>
               )}
             </div>
 

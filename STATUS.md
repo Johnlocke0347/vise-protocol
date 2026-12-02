@@ -144,4 +144,20 @@
   - **1-Click Devnet Test USDC Faucet (`/api/faucet-usdc`, `+1,000` Test USDC, `slot 528625019`):** `64CWUwxmr8zdqursEfV9LuaLqZJWZEeGVCjW3aYLwD3bvcU6Zen7AkNTcsA6V7U7Qn2xUH22Yw5F1PU4wHpF2Hnp`
   - **Browser Wallet Atomic Mint-Match (3 contracts @ `$0.2818`, `slot 528625025`):** `35Bk8FoMkpYchzvBKnVWmNSd7483J7n4cr5CKJtj2XLByHHVoJV4k64azP2WaEFyptzF6kz3TNefT8nSoAkTEwaj`
 
+---
+
+## Follow-Up Hardening Pass (`PASS`)
+- **Pass Completed (`date -u`):** `2026-12-02T10:23:30Z`
+- **Scope Guard:** `programs/` and mainnet reconciliation untouched.
+- **Items:**
+  - **1. Key Safety (`faucet-authority.json` isolation):** Added `loadMintAuthorityKeypair()` in `scripts/rpc.ts` (`MINT_AUTHORITY_KEYPAIR_PATH`, default `keypairs/faucet-authority.json`, never `deployer.json`); updated `scripts/faucet-usdc.ts`, `scripts/roll-judging-markets.ts`, `app/src/app/api/faucet-usdc/route.ts`, `app/e2e/browser-mint-match.spec.ts`, `app/.env.example`, `README.md`, and `DEMO_SCRIPT.md`; confirmed `keypairs/` is gitignored and `git log --all -- keypairs` is empty: **PASS**
+  - **2. Faucet Route & Devnet UX:** Verified pubkey validation, per-wallet (`1/60s`) + per-IP (`10/hr`) limits, mainnet refusal (strengthened with Solana mainnet-beta genesis hash verification), fixed `1,000` Test USDC mint amount; added **stateless on-chain `>= 1,000` Test USDC balance guard** (HTTP `400` refusal verified in E2E) and Phantom Devnet switch hint (`Switch Phantom to Devnet (Settings > Developer Settings > Testnet Mode)`): **PASS**
+  - **3. README Claims & Stale Telemetry Badge:** Fixed worked example `0.15%` row to `0.20%` (above verified `10.0%` APR / `~0.19%` 7d SOL floor); reconciled Devnet manifest tx count to exact `19/19` unique txs in `data/devnet_markets.json`; updated CU headline to `25.3k–35.2k` CU for 8 fills; added top-of-README Devnet custody-mirror vs. read-only mainnet reconciliation notice; added visible `STALE DATA · <UTC timestamp>` badge (`#telemetry-stale-badge`) on `/api/telemetry` fallback: **PASS**
+  - **4. USDC 14-Day Rollover Economics:** Tightened `scripts/roll-judging-markets.ts` USDC-collateral shorts cap from `200 bps` (`$2.00` / `~52.14%` APR) to `60 bps` (`$0.60` / `~15.64%` APR, matching verified mainnet `15.0%` USDC curve max and exact `R_max` integer divisibility); `pnpm roll:judging --dry-run` green: **PASS**
+  - **5. Full Verification:** `tsc --noEmit` on scripts, `pnpm roll:judging --dry-run`, standard prod `pnpm --filter vise-app build` (`PROD_BUNDLE_CLEAN`), and 2-test Playwright Devnet E2E (`2 passed`, `0` console errors): **PASS**
+- **New Verified E2E Devnet Tx Hashes (fresh 0-USDC ephemeral browser wallet):**
+  - **1-Click Devnet Faucet (`0.00 -> 1,000.00` Test USDC):** `4eEms75T5Nj8msegiWfRU7Wry1R295nr8xqdt1Nta9s6GK7j8MgwR4vY7v3ZjjNSf2cF8uj9yPA6oArFWUFcXwj8`
+  - **Browser Atomic Mint-Match (3 contracts, `sets: 14 -> 17`, `vault: 21.000000 -> 25.500000 USDC`):** `2G8oNk4xerk4VAn3jrwRK4NHbT6R3Xy5KuLkMfSNbXntaukTZkk8rgo8wQT34Pq8CDvxawfFzhP8yqmzFX6fDBHS`
+
+
 

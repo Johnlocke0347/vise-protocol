@@ -132,6 +132,7 @@ export interface LiveMarketState {
   allApplicableInvariantsPass: boolean;
 
   // Connected wallet view
+  userSolLamports: number;
   userUsdcMicro: bigint;
   userLongBalance: bigint;
   userShortBalance: bigint;
@@ -376,6 +377,7 @@ export async function fetchLiveMarketState(
     },
   ];
 
+  let userSolLamports = 0;
   let userUsdcMicro = 0n;
   let userLongBalance = 0n;
   let userShortBalance = 0n;
@@ -388,11 +390,13 @@ export async function fetchLiveMarketState(
     const longAta = getAssociatedTokenAddressSync(m.longMint, connectedWallet, true, TOKEN_2022_PROGRAM_ID);
     const shortAta = getAssociatedTokenAddressSync(m.shortMint, connectedWallet, true, TOKEN_2022_PROGRAM_ID);
 
-    const [uInfo, lInfo, sInfo] = await Promise.all([
+    const [solBal, uInfo, lInfo, sInfo] = await Promise.all([
+      conn.getBalance(connectedWallet, "confirmed").catch(() => 0),
       getAccount(conn, usdcAta, "confirmed", TOKEN_PROGRAM_ID).catch(() => null),
       getAccount(conn, longAta, "confirmed", TOKEN_2022_PROGRAM_ID).catch(() => null),
       getAccount(conn, shortAta, "confirmed", TOKEN_2022_PROGRAM_ID).catch(() => null),
     ]);
+    userSolLamports = solBal;
     userUsdcMicro = uInfo?.amount ?? 0n;
     userLongBalance = lInfo?.amount ?? 0n;
     userShortBalance = sInfo?.amount ?? 0n;
@@ -453,6 +457,7 @@ export async function fetchLiveMarketState(
     invariants,
     allApplicableInvariantsPass: invariants.every((x) => !x.applicable || x.exactMatch),
 
+    userSolLamports,
     userUsdcMicro,
     userLongBalance,
     userShortBalance,

@@ -17,7 +17,7 @@ import {
   getAccount,
   getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
-import { createConnection, loadKeypair, withRetry } from "./rpc";
+import { createConnection, loadKeypair, loadMintAuthorityKeypair, withRetry } from "./rpc";
 import { SOL_CUSTODY, USDC_CUSTODY } from "./verify-and-cache-mainnet";
 import { fetchMainnetCustodyTelemetry, syncDevnetCustodyMirror } from "./telemetry";
 import { readOnChainUnixTimestamp } from "./keeper";
@@ -46,7 +46,7 @@ interface RollMarketSpec {
 
 async function ensureQuoterTestUsdc(
   conn: Connection,
-  deployer: Keypair,
+  feePayer: Keypair,
   quoter: Keypair,
   usdcMint: PublicKey,
   minBalanceMicroUsdc = 10_000_000_000n // 10,000 Test USDC
@@ -61,19 +61,31 @@ async function ensureQuoterTestUsdc(
   }
   if (cur >= minBalanceMicroUsdc) return;
 
+  // Uses dedicated MINT_AUTHORITY_KEYPAIR_PATH (default keypairs/faucet-authority.json), never deployer.json
+  const mintAuthority = loadMintAuthorityKeypair();
   const topUp = minBalanceMicroUsdc - cur;
   const tx = new Transaction().add(
     createAssociatedTokenAccountIdempotentInstruction(
-      deployer.publicKey,
+      feePayer.publicKey,
       quoterAta,
       quoter.publicKey,
       usdcMint,
       TOKEN_PROGRAM_ID
     ),
-    createMintToInstruction(usdcMint, quoterAta, deployer.publicKey, topUp, [], TOKEN_PROGRAM_ID)
+    createMintToInstruction(
+      usdcMint,
+      quoterAta,
+      mintAuthority.publicKey,
+      topUp,
+      [],
+      TOKEN_PROGRAM_ID
+    )
   );
+  const signers = feePayer.publicKey.equals(mintAuthority.publicKey)
+    ? [feePayer]
+    : [feePayer, mintAuthority];
   const sig = await withRetry("topUpQuoterTestUsdc", () =>
-    sendAndConfirmTransaction(conn, tx, [deployer])
+    sendAndConfirmTransaction(conn, tx, signers)
   );
   console.log(`[roll] Topped up quoter Test USDC by ${Number(topUp) / 1e6} USDC (tx: ${sig})`);
 }
@@ -210,7 +222,7 @@ async function main() {
       "  1. SOL-collateral longs (14-day): notional=$100, cap_bps=300, r_max=$3.00 (~78.21% APR cap), 8 deep levels x 60 contracts"
     );
     console.log(
-      "  2. USDC-collateral shorts (14-day): notional=$100, cap_bps=200, r_max=$2.00 (~52.14% APR cap), 8 deep levels x 60 contracts"
+      "  2. USDC-collateral shorts (14-day): notional=$100, cap_bps=60, r_max=$0.60 (~15.64% APR cap vs 15.0% mainnet USDC curve max), 8 deep levels x 60 contracts"
     );
     console.log(`  3. Would atomically update:\n     - ${rootManifestPath}\n     - ${appManifestPath}`);
     return;
@@ -256,8 +268,11 @@ async function main() {
         "USDC Custody fundingRateState.cumulativeInterestRate (USDC-collateral shorts only — excludes USDT/JupUSD shorts)",
       custodyMirror: usdcMirror.mirrorPda,
       notionalPerContract: 100_000_000,
-      capBps: 200,
-      rMax: 2_000_000,
+      // Mainnet USDC Custody JumpRateState maxRateBps = 1500 (15.0% APR => 57.53 bps over 14d).
+      // cap_bps = 60 ($0.60 R_max, ~15.64% APR) satisfies exact integer divisibility (100e6 * 60 / 10_000 = 600_000)
+      // while avoiding dead over-collateralization from an unreachable 200 bps (~52% APR) cap.
+      capBps: 60,
+      rMax: 600_000,
       liveAprPct: Math.max(3.0, telemetry.usdc.annualizedBorrowAprPct),
       qtyPerLevel: 60,
     },
