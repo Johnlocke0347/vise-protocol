@@ -1,33 +1,230 @@
 # Vise Protocol
 
-**Fixed-rate, fixed-term perpetual borrow-rate strips on Solana, settled directly against Jupiter Perps Custody state.**
+**Zero-liquidation, fully collateralized perpetual borrow-rate strips on Solana — settled directly against Jupiter Perps' live on-chain `Custody` state.**
 
-> Status: Active hackathon build. Full documentation, worked examples, verified mainnet offsets, devnet addresses, invariants, and disclosures will be populated through Gates 1–6.
+- **Zero External Oracles:** No Pyth, Switchboard, Chainlink, or centralized resolver. `vise` deserializes Jupiter Perps' live on-chain `Custody` account directly inside the settlement instruction.
+- **Zero Liquidation Inside Vise:** Every strip pair (`1 Rate Long` + `1 Rate Short`) is 100% pre-collateralized in a segregated SPL Token USDC settlement vault by exact `R_max` micro-USDC before a single Token-2022 strip can exist.
+- **Unified Atomic Mint-Matching Inline CLOB:** Directional USDC traders (`Buy Long` vs `Buy Short`) match directly in a single normalized Rate Long price space `[1, R_max - 1]`, atomically minting fresh complete sets into the settlement vault in one transaction (`35,177` CU at 8 distinct maker fills).
+- **Empirically Reconciled to `0` Micro-USDC:** Verified against live Solana mainnet Jupiter Perps `Custody` byte layouts, active borrow-lend `debt` adjustments, single-step Custody updates, and real paid mainnet `fundingFeeUsd` events with **0 micro-USDC error**.
 
-## Overview
+---
 
-Vise strips a time-bounded epoch of a Jupiter Perps collateral Custody's `fundingRateState.cumulativeInterestRate` accumulator into two complementary, fully collateralized zero-decimal Token-2022 assets:
-- **Rate Long**: Floating-rate receiver / borrow-cost cap up to `R_max`.
-- **Rate Short**: Fixed-rate leg / cap complement (`R_max - payout_long`).
+## 1. The Structural Problem & Mechanism
 
-## Workspace Layout
+Jupiter Perps charges leveraged traders a one-way variable hourly borrow fee paid to the JLP pool (`75%` JLP / `25%` protocol, verified from `jup-ag/docs` and live mainnet `Pool` bytes `protocolShareBps = 2500`) driven by a piecewise-linear utilization jump-rate curve:
+- **Perpetual Traders** opening multi-day leveraged positions face unbudgetable carry drag whenever pool utilization spikes toward the curve kink (`80%` utilization on SOL Custody, scaling up to `150%` APR at `100%` utilization).
+- **JLP Holders & Yield Desks** earn variable borrow-fee revenue alongside trading/liquidation fees and price exposure, with no native Solana-native derivative to trade the borrow-rate leg independently.
 
-- `programs/vise` — Core Vise Protocol Anchor program (Custody adapter, complete-set vault, settlement, unified inline CLOB).
-- `programs/vise-custody-mirror` — Isolated devnet Custody byte-mirror companion program for devnet demonstrations.
-- `tests/` — Rust & TypeScript integration, invariant fuzzing, adversarial, and compute-unit benchmark suites.
-- `scripts/` — Mainnet telemetry, permissionless settlement keeper, and transparent bootstrap reference quoter.
-- `app/` — Dark-mode execution terminal with live on-chain solvency verification.
-- `data/` — Mainnet Custody fixtures and cached historical borrow-rate series.
-- `SPEC.md` — Technical specification.
-- `DECISIONS.md` — Empirical verification and engineering decision log.
-- `STATUS.md` — Gate-by-gate execution status and timestamps.
+**How Vise Works:**
+1. A Vise market is keyed deterministically by `(custody, epoch_start_seed)` and reads a single Jupiter Perps collateral `Custody` accumulator (`fundingRateState.cumulativeInterestRate`).
+2. Each market specifies a fixed epoch duration, a fixed notional per contract (`$100`), and a basis-point rate cap (`cap_bps`), enforcing strict integer divisibility so `R_max = (notional_per_contract * cap_bps) / 10_000` is an exact whole number of micro-USDC (`>= 2`).
+3. Depositing exact `qty * R_max` micro-USDC into the market's segregated SPL Token `settlement_vault` mints `qty` zero-decimal **Token-2022 `Rate Long`** tokens and `qty` zero-decimal **Token-2022 `Rate Short`** tokens (sole mint authority = `market` PDA, `freeze_authority = None`).
+4. Rather than forcing traders to manually mint complete sets and dump the unwanted leg, Vise's unified inline CLOB maps all four intents (`BuyLong`, `SellLong`, `BuyShort`, `SellShort`) onto the implied `Rate Long` price `p_long in [1, R_max - 1]` and routes every crossing fill through one of three atomic engines:
+   - **Atomic Mint-Match** (`BuyLong` × `BuyShort`): combines `p_long + (R_max - p_long) = R_max` per contract into `settlement_vault` and mints fresh strips directly to taker + maker ledger.
+   - **Atomic Merge-Match** (`SellLong` × `SellShort`): burns opposing strips and releases exact `R_max` per contract from `settlement_vault` to taker + maker ledger.
+   - **Secondary Fills** (`BuyLong` × `SellLong`, `BuyShort` × `SellShort`, etc.): swaps existing strips and USDC strictly inside CLOB escrow without touching `settlement_vault`.
+5. At or after `epoch_end`, anyone can call permissionless `settle()`. Vise reads the live `Custody` account, extrapolates forward to `epoch_end` when `last_update <= epoch_end` (or records exact `settlement_drift_secs` without rewinding when `last_update > epoch_end`), pays a linearly decaying SOL keeper bounty (`100%` at `<= 30s`, `0%` at `>= 180s`, remainder refunded to creator), and locks exact zero-sum payoffs:
+   - `payout_long = min(ceil((closing_rate - opening_rate) * notional / 10^9), R_max)`
+   - `payout_short = R_max - payout_long`
 
-## Key Disclosures (Summary)
+---
 
-- **Zero-liquidation scope**: Zero-liquidation applies strictly to Vise positions (fully collateralized upfront by `R_max` USDC per contract). A trader's underlying Jupiter Perps position remains subject to Jupiter's own margin and liquidation rules prior to Vise epoch settlement.
-- **Fixed-notional & fixed-duration**: Vise strips hedge a fixed notional over a fixed epoch window (`[epoch_start, epoch_end]`).
-- **Custody-specific accumulators**: Each market tracks a single Jupiter Perps collateral Custody's `fundingRateState.cumulativeInterestRate` (e.g., `SOL-collateral longs`). A USDC-custody market covers only USDC-collateral shorts, not all shorts.
-- **Settlement timing**: Markets settle permissionlessly at or after `epoch_end`, extrapolating forward when `last_update <= epoch_end` and recording exact `settlement_drift_secs` on-chain otherwise ("settled at epoch end within recorded drift", flagged as late-settled if drift exceeds threshold).
-- **JLP basis risk**: Rate Short provides an approximate borrow-fee beta hedge for JLP holders with disclosed basis risk (utilization changes, pool AUM shifts, trading/liquidation fees, and multi-asset pool composition), never an exact JLP yield lock.
-- **Bootstrap quoter**: Off-chain reference quotes are a transparent bootstrap market maker, not organic third-party liquidity.
-- **Account contention & 10KB growth ceiling**: Each market uses a single bounded inline `OrderBook` account (16 resting orders, 16 maker claim ledger slots), which represents a write-lock contention point per market and respects Solana's 10KB per-instruction account growth limit.
+## 2. Concrete Worked Example (Exact Numbers)
+
+Consider the flagship **7-day `SOL-collateral longs`** market (`SOL Custody` `fundingRateState.cumulativeInterestRate`):
+- **Notional per contract:** `$100.00` (`100,000,000` micro-USDC)
+- **7-day borrow-rate cap:** `150 bps` (`1.50%` over 7 days ≈ `78.21%` annualized)
+- **Exact collateral ceiling (`R_max`):** `$100.00 × 150 / 10,000 = $1.50` (`1,500,000` micro-USDC) per contract
+- **Hypothetical CLOB execution:** `Rate Long` trades at **`$0.25`** (`250,000` uUSDC, implying `13.04%` annualized borrow APR) and `Rate Short` trades at **`$1.25`** (`1,250,000` uUSDC) via an **Atomic Mint-Match** (`$0.25 + $1.25 = $1.50` exact into `settlement_vault`).
+
+### Side A — Perpetual Trader Hedging a `$10,000` Jupiter SOL-Collateral Long
+The trader buys **`100` Rate Long** contracts (`100 × $100 = $10,000` fixed hedged notional) for **`$25.00`** upfront:
+
+| 7-Day Realized SOL Borrow Rate | Paid to Jupiter Perps | Vise Rate Long Payout (`100` strips) | Net 7-Day Financing Cost (`Jupiter - Vise + $25`) |
+| --- | ---: | ---: | ---: |
+| **0.15% (Quiet Market)** | `$15.00` | `$15.00` (`$0.15`/strip) | **`$25.00` (exact fixed carry)** |
+| **1.00% (Utilization Spike)** | `$100.00` | `$100.00` (`$1.00`/strip) | **`$25.00` (exact fixed carry)** |
+| **1.50% (Exact Cap Hit)** | `$150.00` | `$150.00` (`$1.50`/strip) | **`$25.00` (exact fixed carry)** |
+| **2.00% (Tail Cap Breach)** | `$200.00` | `$150.00` (capped at `R_max`) | **`$75.00`** (`$125.00` saved vs `$200` unhedged, zero Vise liquidation) |
+
+### Side B — Rate Short Buyer (Approximate Borrow-Fee Beta Hedge for JLP)
+A participant buys **`100` Rate Short** contracts for **`$125.00`** upfront (economically identical to minting `100` complete sets for `$150.00` and selling `100` Rate Long for `$25.00`):
+
+| 7-Day Realized SOL Borrow Rate | Vise Rate Short Payout (`100` strips) | Vise Strip P&L (`Payout - $125`) | Approximate JLP Borrow-Fee Offset (with Basis Risk) |
+| --- | ---: | ---: | --- |
+| **0.15% (Quiet Market)** | `$135.00` (`$1.35`/strip) | **`+$10.00`** | Offsets compressed variable SOL borrow-fee revenue |
+| **1.00% (Utilization Spike)** | `$50.00` (`$0.50`/strip) | **`-$75.00`** | Offset by higher realized SOL borrow fees earned by JLP |
+| **1.50%+ (Cap Hit / Breach)** | `$0.00` (clean zero-payout burn) | **`-$125.00`** (max loss fixed) | Zero liquidation; capped downside at upfront `$125.00` |
+
+> **Important JLP Framing (Addendum A6):** Rate Short is an **approximate borrow-fee beta hedge with disclosed basis risk** — never an exact JLP yield lock. Live JLP returns also depend on trading/liquidation fees, pool AUM changes, multi-asset utilization across SOL/ETH/BTC/USDC/USDT, and the verified `75%` JLP / `25%` protocol fee split (`protocolShareBps = 2500`).
+
+---
+
+## 3. Verified Gate 1 Jupiter Perps `Custody` Layout & Mainnet Reconciliation
+
+All offsets, scaling factors, borrow-lend debt adjustments, and ceiling rounding rules in [`programs/vise/src/adapters/jupiter.rs`](programs/vise/src/adapters/jupiter.rs) were empirically derived from the live mainnet IDL (`anchor idl fetch PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu`), `jup-ag/docs`, and raw mainnet `Custody` account bytes saved under `data/fixtures/`.
+
+### Verified `Custody` Byte Offsets (`Borsh len = 1,117`B, SOL/USDC allocated `2,000`B)
+
+| Field | Type | Byte Offset | End | Verified Mainnet Observation |
+| --- | --- | ---: | ---: | --- |
+| `discriminator` (`sha256("account:Custody")[..8]`) | `[u8; 8]` | `0` | `8` | `01b830515d833f91` |
+| `pool` | `Pubkey` | `8` | `40` | `5BUwFW4nRbftYTDMbgxykoFWqWHPzahFSNAaaaJtVKsq` (`protocolShareBps = 2500`) |
+| `mint` | `Pubkey` | `40` | `72` | SOL `So111...112` / USDC `EPjFW...t1v` |
+| `assets.owned` | `u64` LE | `222` | `230` | Active Custody pool owned tokens |
+| `assets.locked` | `u64` LE | `230` | `238` | Active Custody pool locked tokens |
+| `fundingRateState.cumulativeInterestRate` | `[u8; 16]` LE (`u128`) | `262` | `278` | Scaled by `RATE_POWER = 10^9` |
+| `fundingRateState.lastUpdate` | `i64` LE | `278` | `286` | Unix timestamp of last lazy accumulator update |
+| `fundingRateState.hourlyFundingDbps` | `u64` LE | `286` | `294` | `0` on all 6 mainnet Custodies (guarded in `parse_custody_bytes`) |
+| `jumpRateState.minRateBps` | `u64` LE | `352` | `360` | SOL: `1000` (`10%`) · USDC: `0` (`0%`) |
+| `jumpRateState.maxRateBps` | `u64` LE | `360` | `368` | SOL: `15000` (`150%`) · USDC: `1500` (`15%`) |
+| `jumpRateState.targetRateBps` | `u64` LE | `368` | `376` | SOL: `3500` (`35%`) · USDC: `850` (`8.5%`) |
+| `jumpRateState.targetUtilizationRate` | `u64` LE | `376` | `384` | SOL: `800_000_000` (`80%`) · USDC: `900_000_000` (`90%`) |
+| `debt` | `[u8; 16]` LE (`u128`) | `1004` | `1020` | Active borrow-lend debt (`$101.89M` on live USDC Custody!) |
+| `borrowLendInterestsAccured` | `[u8; 16]` LE (`u128`) | `1020` | `1036` | Subtracted before `debt_tokens = div_ceil(debt - accrued, 10^9)` |
+
+### Exact Mainnet Reconciliation Proof (`0` Micro-USDC Error)
+
+Full JSON evidence: [`data/fixtures/reconciliation_report.json`](data/fixtures/reconciliation_report.json).
+
+1. **Single-Step Mainnet Custody Extrapolations (`div_ceil` on slope and interval accrual):**
+   - SOL Custody (`dt = 5s`, `4s`, `3s`): `1088426126 -> 1088426147 -> 1088426164 -> 1088426177` — **`0` accumulator units error, `0` micro-USDC error**.
+   - USDC Custody with `$101.89M` active borrow-lend `debt` (`dt = 2s`): `255539215 -> 255539219` — **`0` accumulator units error, `0` micro-USDC error**.
+2. **Real Mainnet Paid `fundingFeeUsd` Position Events (Position `GtEbykrwLsDYhCGGdC6DUSjfYZdRPcAUMAoH3VYvRQVh`, `preSizeUsd = 27,724,215,589`):**
+   - `5DLYRhJxh6ShrBrgP2wU7sTzc7EaiobCp82iyFptzxJgi14Y4FEzUJfUWNwoTt2pUc8b4D7uAU7V2LNtsqJACNAW` (`30s`, `Δ = 125`): actual **`3,466` uUSDC** vs computed **`3,466` uUSDC** (`floor` would be `3,465`, confirming `div_ceil`), **error = `0` uUSDC**.
+   - `4DjwZQgoWRisPqRNDVke217AZqRLk8rHBMPqv4KGFtcMGMeZBxrgpf4Yx3nkeZ1CSoC6rikChtBAbvGqkGEvV8EA` (`900s`, `Δ = 3,810`): actual **`105,630` uUSDC** vs computed **`105,630` uUSDC** (`floor` would be `105,629`), **error = `0` uUSDC**.
+3. **30-Day Cached History (`data/sol_borrow_history_30d.json`):** ByKaranteli `/api/public/jupiter?base=SOL&days=30` responded `HTTP 401 key_required`; Gate 1 fallback scanned **349,885** live mainnet SOL-collateral `Position` accounts (**2,514** unique on-chain anchors) to cache **720** real hourly points (`min 12.87%`, `max 14.46%`, `mean 13.54%` APR).
+
+---
+
+## 4. Architecture
+
+```text
+programs/
+├── vise/                         # Core Anchor program (J7Kq9jGTqRTd5DhT7FRc4Gf49S3gNZjN5T9Kej4h1KoK)
+│   └── src/
+│       ├── adapters/jupiter.rs   # Verified Custody parser, jump-rate curve + debt adjustment, payouts
+│       ├── state.rs              # Zero-copy RateMarket (440B), R_max check, linear bounty decay
+│       ├── clob.rs               # Zero-copy OrderBook (4,432B < 10KB), 16 orders/ledgers/tape, ExecutionPlan
+│       ├── errors.rs             # Explicit ViseError codes
+│       └── lib.rs                # 11 instructions (market, complete-set, settle, redeem, CLOB, claim_for)
+└── vise-custody-mirror/          # Isolated Devnet Custody byte-mirror (GnDJWi6zpfxQeDtp98Mr57UzuAvDtZDqUCVHK7Jia3H6)
+
+scripts/
+├── rpc.ts                        # Helius / public RPC resolver with exponential retry (never logs secrets)
+├── telemetry.ts                  # Mainnet SOL/USDC Custody APR + utilization + devnet mirror sync
+├── quoter.ts                     # Transparent programmatic bootstrap quoter (Addendum A7)
+├── keeper.ts                     # Permissionless expiry monitor reading SYSVAR_CLOCK_PUBKEY
+├── deploy-devnet-markets.ts      # Deploys flagship + fast demo + USDC markets & verifies full drain
+└── faucet-usdc.ts                # Devnet 6-decimal test USDC mint helper
+
+app/                              # Next.js 14 + React 18 + Solana Wallet Adapter institutional dark terminal
+└── e2e/browser-mint-match.spec.ts# Headless Chromium Playwright E2E executing real Devnet Mint-Match
+```
+
+- **Strict Cross-Platform Zero-Copy Layouts:** `RateMarket` (`432`B + `8`B = `440`B) and `OrderBook` (`4,424`B + `8`B = `4,432`B) enforce compile-time `size_of` / `align_of` assertions, store `u128` accumulators as explicit `[u8; 16]` LE arrays, and use raw `u8` flags with explicit padding.
+- **Strict SPL Token vs Token-2022 Segregation:** Collateral (`settlement_vault`, `usdc_escrow_vault`) is strictly standard SPL Token (`Tokenkeg...`), while strip mints (`long_mint`, `short_mint`) and strip escrows (`long_escrow_vault`, `short_escrow_vault`) are strictly zero-decimal Token-2022 (`TokenzQd...`).
+- **Strict Adapter Isolation:** `adapter_version = 1` enforces `custody.owner == PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu` (mainnet Jupiter Perps); `adapter_version = 2` enforces `custody.owner == GnDJWi6zpfxQeDtp98Mr57UzuAvDtZDqUCVHK7Jia3H6` (isolated devnet byte-mirror). Mainnet markets can never read devnet mirror accounts.
+
+---
+
+## 5. Five Exact Solvency Invariants, Fuzzing & Compute-Unit Benchmarks
+
+Every instruction transition is verified against five strict integer equalities (zero dust, zero rounding leakage):
+
+1. **Pre-Settlement Vault Exactness:** `settlement_vault.amount == R_max * total_sets_outstanding`
+2. **Pre-Settlement Supply Symmetry:** `long_mint.supply == short_mint.supply == total_sets_outstanding`
+3. **Post-Settlement Vault Exactness:** `settlement_vault.amount == remaining_long * payout_long + remaining_short * payout_short` (draining to exact `0`)
+4. **CLOB Escrow Conservation (Active & Settled):** Each of the 3 CLOB escrow vaults (`USDC`, `Rate Long`, `Rate Short`) equals `sum(active_orders_escrowed) + sum(embedded_maker_claim_ledgers)`
+5. **Zero-Sum Settlement Conservation:** `payout_long + payout_short == R_max` across zero, boundary (`1` uUSDC, `R_max - 1`), normal, exact-cap, and cap-breaching outcomes
+
+### Verified Test Suite Results
+- **Unit + 10,000-Sequence Multi-Actor Invariant Fuzz (`cargo test`):** `15/15` passed (`5,073` Secondary + `11,550` Atomic Mint-Match + `367` Atomic Merge-Match = `16,990` fills; all 4 vaults and both mints drained to `0`; `0` micro-USDC actor conservation drift).
+- **Full On-Chain SBF `LiteSVM` Suite (`pnpm test:svm`):** `7/7` passed:
+  - Cloned real mainnet SOL Custody full lifecycle draining `settlement_vault` to exact `0`
+  - Zero-sum & zero-payout burn tests across 6 rate regimes
+  - Devnet mirror end-to-end + `105s` midpoint `50%` linear bounty decay + `200s` `late_settled`
+  - All 8 `(taker_intent, maker_intent)` CLOB crossing pairs + post-settlement `cancel_order` / `claim_proceeds` / full 4-vault drain to `0`
+  - Adversarial suite (zero qty, `< min_order_qty`, bad prices `0 / R_max / u64::MAX`, `u64` overflow, forged Custody owner, SPL vs Token-2022 mismatch, early/duplicate settle, `OrderBookFull`, and `MAX_LEDGER_ENTRIES = 16` ledger-slot squatting defeated via auto-eviction & permissionless `claim_for`)
+  - **1,000 Full On-Chain SBF `LiteSVM` Randomized Multi-Actor Sequences:** all 5 invariants + exact `0` vault drain + `0` micro-USDC leak verified at 100% of steps (`45` Secondary + `459` Mint-Match + `1` Merge-Match)
+- **Verified 8-Fill SBF Compute Unit Benchmark (`MAX_FILLS_PER_TX = 8`, 8 distinct maker wallets, CPIs batched outside matching loop via `ExecutionPlan`):**
+  - **8-Fill Secondary Sweep:** **`25,349` CU** (`fills=8`, `distinct_makers_credited=8`, `remaining_orders=0`)
+  - **8-Fill Atomic Mint-Match Sweep:** **`35,177` CU** (`fills=8`, `distinct_makers_credited=8`, `remaining_orders=0`)
+  - **8-Fill Atomic Merge-Match Sweep:** **`35,236` CU** (`fills=8`, `distinct_makers_credited=8`, `remaining_orders=0`)
+  - *(All `< 18%` of Solana's default `200,000` CU transaction budget.)*
+
+### How to Run All Tests Locally
+
+```bash
+# 1. Build SBF v0 binaries (required for LiteSVM + Devnet compatibility)
+pnpm build:sbf
+
+# 2. Run Rust unit tests + 10,000-sequence invariant fuzz
+cargo test -- --nocapture
+
+# 3. Run full compiled-SBF LiteSVM lifecycle, adversarial, CU benchmark & 1,000-sequence fuzz
+pnpm test:svm -- --nocapture
+
+# 4. Build Next.js frontend and run Playwright Devnet E2E
+pnpm --filter vise-app build
+pnpm --filter vise-app test:e2e
+```
+
+---
+
+## 6. Live Solana Devnet Deployments & Verified Tx Hashes
+
+All 24/24 Devnet transactions below are verified `finalized` with `err: null` on Solana Devnet (`data/devnet_markets.json`):
+
+### Deployed Programs & Shared Infrastructure
+| Component | Devnet Address | Solscan Devnet Link |
+| --- | --- | --- |
+| **`vise` Core Program** | `J7Kq9jGTqRTd5DhT7FRc4Gf49S3gNZjN5T9Kej4h1KoK` | [Solscan ↗](https://solscan.io/account/J7Kq9jGTqRTd5DhT7FRc4Gf49S3gNZjN5T9Kej4h1KoK?cluster=devnet) |
+| **`vise-custody-mirror` Program** | `GnDJWi6zpfxQeDtp98Mr57UzuAvDtZDqUCVHK7Jia3H6` | [Solscan ↗](https://solscan.io/account/GnDJWi6zpfxQeDtp98Mr57UzuAvDtZDqUCVHK7Jia3H6?cluster=devnet) |
+| **Devnet 6-Dec Test USDC Mint** | `3L959FThiC1vprRJWdiwkSq4T95XzYibmB4qkiMctrno` | [Solscan ↗](https://solscan.io/token/3L959FThiC1vprRJWdiwkSq4T95XzYibmB4qkiMctrno?cluster=devnet) |
+| **SOL Custody Mirror PDA** | `3bxR1Nud5gsaPNFpnzLxe68GwWXNmNVT5JYgBrhmXg6a` | [Solscan ↗](https://solscan.io/account/3bxR1Nud5gsaPNFpnzLxe68GwWXNmNVT5JYgBrhmXg6a?cluster=devnet) |
+| **USDC Custody Mirror PDA** | `4Spvc9JFXiHFzcefsoqiMy6gXrNvqdKzcajYv4RnvrMV` | [Solscan ↗](https://solscan.io/account/4Spvc9JFXiHFzcefsoqiMy6gXrNvqdKzcajYv4RnvrMV?cluster=devnet) |
+| **Reference Bootstrap Quoter** | `3gtsELmjDFWSfJbJjFGpgZ5ndYQAuN7UuY74giVHyHZ3` | [Solscan ↗](https://solscan.io/account/3gtsELmjDFWSfJbJjFGpgZ5ndYQAuN7UuY74giVHyHZ3?cluster=devnet) |
+| **Permissionless Keeper** | `Ffdw2vYKWZCezq12X4MekxsXxzXVXu6Zveequw6nbUAH` | [Solscan ↗](https://solscan.io/account/Ffdw2vYKWZCezq12X4MekxsXxzXVXu6Zveequw6nbUAH?cluster=devnet) |
+
+### Deployed Devnet Markets
+| Market | Accumulator Scope | RateMarket PDA | OrderBook PDA | Cap / `R_max` |
+| --- | --- | --- | --- | --- |
+| **Flagship 7-Day `SOL-collateral longs`** | SOL Custody `cumulativeInterestRate` | [`6VYr...Hxyp` ↗](https://solscan.io/account/6VYrC4xPsQLvBoRBVpKY3tf6utL1C1nADhhSVKeFHxyp?cluster=devnet) | [`CD2i...yUvV` ↗](https://solscan.io/account/CD2iXPErvxqkUyu99SxDFTabWSgVzzL227zRvU9HyUvV?cluster=devnet) | `150 bps` / `$1.50` |
+| **40s Fast Demo `SOL-collateral longs` (Settled & Drained to `0`)** | SOL Custody `cumulativeInterestRate` | [`7m68...wuyb` ↗](https://solscan.io/account/7m68rH8uFB42uW3PkPCTHzznetAWXf2y3fSTBSxewuyb?cluster=devnet) | [`EBEK...paJT` ↗](https://solscan.io/account/EBEKnkN1UJ9dAxZZZgcqphCTfEZyu73EoJCA6nbNpaJT?cluster=devnet) | `150 bps` / `$1.50` |
+| **7-Day `USDC-collateral shorts`** *(ahead-of-schedule A8)* | USDC Custody `cumulativeInterestRate` (USDC-collateral shorts only) | [`2Yzn...zFDp` ↗](https://solscan.io/account/2Yzn24PtuigFfH1WYqnAMd7PxxnPNyobH4KVfJevzFDp?cluster=devnet) | [`9BF8...iR6b` ↗](https://solscan.io/account/9BF8UPyQkH5XJ25B5nN6WYDGt5QRpP9pZn448qXTiR6b?cluster=devnet) | `50 bps` / `$0.50` |
+
+### Key Verified Devnet Transaction Signatures (`err: null`)
+- **`vise` CLOB Upgrade Deploy:** [`2Bjp5q4e...wQssWi` ↗](https://solscan.io/tx/2Bjp5q4ez7afgPaduywhZVRWQUf2tX9oZ8GEKW7G6mFzsjJNWTGRRUcaxNMLDdLSsJgikgjCRguMKwqNmewQssWi?cluster=devnet)
+- **`vise_custody_mirror` Deploy:** [`3TBXBgAU...XKNRu` ↗](https://solscan.io/tx/3TBXBgAUhjWPgjK4HjjzGBuGwJkamKpTRmivFoZXjmGBerenSEKY6bgfCt17BKWpYobsJWwNSRiqdQLL2xmXKNRu?cluster=devnet)
+- **Browser Wallet Atomic Mint-Match (Playwright E2E, Flagship 7d, 3 contracts):** [`2wraVBRU...9Ai29` ↗](https://solscan.io/tx/2wraVBRUhnp6dMHSprrWH4k2XN9NZpqFzHRhWKiVhaAvtfMsezSRBbLAEXMm7X8xz6nbdK8YPptQUfy3Wzx9Ai29?cluster=devnet)
+- **Script Atomic Mint-Match (Flagship 7d, 5 contracts):** [`zLHZzjtY...Fmh5F6` ↗](https://solscan.io/tx/zLHZzjtYZTAoCDKxbaPcXYjCFL41qCeE79xf4YYSiaMHCXgrrsRVMk1yrQP4tTxucthB7JPxfhSsMPPtdFmh5F6?cluster=devnet)
+- **Script Secondary Fill (Flagship 7d, 2 contracts):** [`3bYCMbx2...2h5fk` ↗](https://solscan.io/tx/3bYCMbx2fMURhjEbDx1gJV2YAng4NYPUNSppLYSsxkPbTNdY2ASe4bPGbz5nHJJkXNcsuMMFFsu8n2uisdQ2h5fk?cluster=devnet)
+- **Fast Demo Atomic Mint-Match (10 contracts):** [`2DGRnsnp...FmA9sj` ↗](https://solscan.io/tx/2DGRnsnp46qEk64bPpRRAkuPrTWdSYSTKBvf8NkVLJ7fG6PcQdqkSoB88rmuMZcPMUVMTg2RiYnH4KJ2C1FmA9sj?cluster=devnet)
+- **Fast Demo Permissionless Keeper Settlement (`drift = 0s`, `100%` bounty paid):** [`34hWxU6X...9UkqW` ↗](https://solscan.io/tx/34hWxU6XqWq1anGeGmWXoh456pXb4NHAHYfhahktYxMq9r7XkjkbH1JGaAxzJJ636Jt8KFehPk9UJhdy3e99UkqW?cluster=devnet)
+- **Fast Demo Unwind & Redeem Short (draining escrow & short supply to `0`):** [`4SHfm9AD...ZyXDz` ↗](https://solscan.io/tx/4SHfm9ADWTVePfGwCN5bcHQ2WrkwWJRCBF638Jp5xuvoCV3gpxhKxXBbk7Afg2Y2Qm4bMStuRY6YV34Ubp8ZyXDz?cluster=devnet)
+- **Fast Demo Redeem Long (draining `settlement_vault` & long supply to exact `0`):** [`2Y5Dhagi...9452j` ↗](https://solscan.io/tx/2Y5DhagiD6km8dMD6pryxUDZj49znusSiXuuH2befHWdpNpuGyMUcS8DM8fddAYSRDUoTBtp4gqv5A7wCzx9452j?cluster=devnet)
+
+---
+
+## 7. Mandatory Disclosures & Honest Engineering Trade-Offs (A1, A4, A6, A7, A10)
+
+1. **Zero-Liquidation Scope (Addendum A10):** Zero-liquidation applies strictly to Vise strip positions (which are 100% pre-collateralized by `R_max` micro-USDC upfront). **The user's underlying Jupiter Perps position can still be liquidated on Jupiter before Vise epoch settlement payout.**
+2. **Fixed Notional & Fixed Duration (Addendum A10):** Vise hedges cover a fixed USD notional (`$100` per contract) over a fixed epoch window (`[epoch_start, epoch_end]`) capped at `R_max`. If a trader scales, closes early, or gets liquidated on Jupiter, the strip payout still tracks the full epoch's realized borrow rate up to `R_max`.
+3. **Custody-Keyed Accumulator Naming (Addendum A1):** Each market reads a single Jupiter Perps collateral `Custody` accumulator (`fundingRateState.cumulativeInterestRate`). `SOL-collateral longs` reads SOL Custody; `USDC-collateral shorts` reads USDC Custody and covers **USDC-collateral shorts only** (never USDT or JupUSD shorts).
+4. **Settlement Within Recorded Drift & Decaying Bounty (Addendum A4):** Jupiter Perps updates Custody accumulators lazily and cannot be rewound. Vise extrapolates forward to `epoch_end` when `last_update <= epoch_end` (`drift = 0s`), and otherwise settles at the observed accumulator while recording exact `settlement_drift_secs` on-chain ("**settled at epoch end within recorded drift**", never claimed "exact"). Markets exceeding `max_drift_secs` are explicitly flagged `late_settled = 1` in on-chain state and UI. Keeper bounty decays linearly from `100%` (`drift <= 30s`) to `0%` (`drift >= 180s`), with the remainder automatically refunded to `creator`.
+5. **JLP Approximate Beta Hedge & Basis Risk (Addendum A6):** Rate Short is an **approximate borrow-fee beta hedge with disclosed basis risk**, never an exact JLP yield lock. Mainnet `Pool` `fees.protocolShareBps = 2500` (`75%` JLP / `25%` protocol) is verified from `jup-ag/docs` and live mainnet bytes.
+6. **Transparent Reference Bootstrap Quoter (Addendum A7):** Resting quotes from `3gtsELmjDFWSfJbJjFGpgZ5ndYQAuN7UuY74giVHyHZ3` (labeled `BOOTSTRAP` in the terminal) are a transparent programmatic bootstrap market maker seeded from live mainnet APR, **not organic third-party liquidity**.
+7. **Single Order-Book Contention & 10KB Per-Instruction Growth Limit (Addendum A10):** Each market uses a single inline `OrderBook` account (`4,432`B, `MAX_ORDERS = 16`, `MAX_LEDGER_ENTRIES = 16`, `MAX_FILLS_PER_TX = 8`). This single account is a **per-market write-lock contention point** under high concurrency, and the `10KB` (`10,240`B) figure refers specifically to **Solana's per-instruction account growth limit** (not a hard maximum Solana account size).
+8. **Devnet Demonstration Infrastructure:** Because Jupiter Perps' active high-utilization pools run on mainnet-beta and Circle's devnet USDC mint is non-mintable, Devnet demonstrations use the isolated `vise-custody-mirror` (`adapter_version = 2`) and a 6-decimal SPL Token devnet test collateral mint (`3L959FThiC1vprRJWdiwkSq4T95XzYibmB4qkiMctrno`).
+
+---
+
+## 8. Cuts, Unreconciled Items & Roadmap
+
+- **Protocol Cuts:** **None.** Every Gate 0–6 requirement — including all 8 CLOB match combinations (Mint-Match, Merge-Match, Secondary), permissionless `claim_for`, `1,000` SBF + `10,000` engine fuzzing, adversarial tests, 8-fill CU benchmarks, live Devnet settlement/drain, Playwright browser Mint-Match E2E, and the ahead-of-schedule `USDC-collateral shorts` market — shipped intact.
+- **Unreconciled Items:** **None.** All Jupiter Perps jump-rate math, borrow-lend debt adjustments, and ceiling divisions reconciled against live mainnet Custody updates and paid `fundingFeeUsd` events with `0` micro-USDC error.
+- **Post-Hackathon Roadmap:**
+  1. Mainnet-beta security audit & activation of `adapter_version = 1` directly against canonical mainnet Jupiter Perps SOL/USDC/ETH/BTC Custodies with real Circle USDC.
+  2. Sharded / `realloc`-backed order book or Phoenix/OpenBook-v2 liquidity routing to eliminate single-account write-lock contention above 16 resting makers.
+  3. Rolling auto-compound vault wrappers for Token-2022 `Rate Long` & `Rate Short` strips, plus Drift/Phoenix funding-rate adapters via `adapter_version >= 3`.
