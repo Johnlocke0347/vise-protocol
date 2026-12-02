@@ -13,6 +13,11 @@ test("Browser wallet executes a real devnet Atomic Mint-Match and Live Solvency 
     (window as any).__VISE_E2E_SECRET_KEY__ = sk;
   }, secretKeyArr);
 
+  page.on("console", (msg) => {
+    if (msg.type() === "error") console.error("[browser-console-error]", msg.text());
+  });
+  page.on("pageerror", (err) => console.error("[browser-pageerror]", err.message));
+
   await page.goto("/");
 
   // 1. Wait for initial live on-chain Solvency Proof Panel load on Flagship 7d SOL-collateral longs

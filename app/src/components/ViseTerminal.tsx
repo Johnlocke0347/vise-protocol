@@ -49,6 +49,30 @@ function formatMicroUsdc(val: bigint | number, decimals = 6): string {
   });
 }
 
+async function confirmSignatureHttp(
+  connection: { getSignatureStatuses: (sigs: string[], cfg?: any) => Promise<any> },
+  signature: string,
+  timeoutMs = 45_000
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const res = await connection.getSignatureStatuses([signature], {
+      searchTransactionHistory: true,
+    });
+    const st = res?.value?.[0];
+    if (st) {
+      if (st.err) {
+        throw new Error(`Transaction failed on-chain: ${JSON.stringify(st.err)}`);
+      }
+      if (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized") {
+        return;
+      }
+    }
+    await new Promise((r) => setTimeout(r, 750));
+  }
+  throw new Error(`Confirmation timeout waiting for ${signature}`);
+}
+
 export function ViseTerminal() {
   const { connection } = useConnection();
   const { publicKey, sendTransaction, connected } = useWallet();
@@ -207,9 +231,8 @@ export function ViseTerminal() {
         } (${parsedQty} contracts @ $${(parsedPriceMicro / 1e6).toFixed(4)})`;
       }
 
-      const latest = await connection.getLatestBlockhash("confirmed");
       const sig = await sendTransaction(tx, connection, { preflightCommitment: "confirmed" });
-      await connection.confirmTransaction({ signature: sig, ...latest }, "confirmed");
+      await confirmSignatureHttp(connection, sig);
 
       setStatusBanner({ kind: "ok", text: desc, txSig: sig });
       await refreshAll();
@@ -232,9 +255,8 @@ export function ViseTerminal() {
     setStatusBanner(null);
     try {
       const tx = await buildRedeemSettledTx(connection, publicKey, marketState, leg, qty);
-      const latest = await connection.getLatestBlockhash("confirmed");
       const sig = await sendTransaction(tx, connection, { preflightCommitment: "confirmed" });
-      await connection.confirmTransaction({ signature: sig, ...latest }, "confirmed");
+      await confirmSignatureHttp(connection, sig);
       setStatusBanner({
         kind: "ok",
         text: `Redeemed ${qty} settled Rate ${leg === "long" ? "Long" : "Short"} strips`,
@@ -254,9 +276,8 @@ export function ViseTerminal() {
     setStatusBanner(null);
     try {
       const tx = await buildCancelOrderTx(connection, publicKey, marketState, orderId);
-      const latest = await connection.getLatestBlockhash("confirmed");
       const sig = await sendTransaction(tx, connection, { preflightCommitment: "confirmed" });
-      await connection.confirmTransaction({ signature: sig, ...latest }, "confirmed");
+      await confirmSignatureHttp(connection, sig);
       setStatusBanner({
         kind: "ok",
         text: `Cancelled resting order #${orderId}`,
@@ -276,9 +297,8 @@ export function ViseTerminal() {
     setStatusBanner(null);
     try {
       const tx = await buildClaimProceedsTx(connection, publicKey, marketState);
-      const latest = await connection.getLatestBlockhash("confirmed");
       const sig = await sendTransaction(tx, connection, { preflightCommitment: "confirmed" });
-      await connection.confirmTransaction({ signature: sig, ...latest }, "confirmed");
+      await confirmSignatureHttp(connection, sig);
       setStatusBanner({
         kind: "ok",
         text: "Swept embedded maker claim ledger proceeds to wallet",

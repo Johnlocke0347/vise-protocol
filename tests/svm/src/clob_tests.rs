@@ -1686,15 +1686,40 @@ fn cu_benchmark_at_8_fills_across_all_match_engines() {
         ))
         .unwrap();
 
+    let b_sec = h.load_book(&pdas_sec.order_book);
+    let b_mint = h.load_book(&pdas_mint.order_book);
+    let b_merge = h.load_book(&pdas_merge.order_book);
+
+    assert_eq!(b_sec.total_fills, 8);
+    assert_eq!(b_sec.secondary_fills, 8);
+    assert_eq!(b_sec.orders.iter().filter(|o| o.active == 1).count(), 0);
+    assert_eq!(b_sec.ledger.iter().filter(|l| l.active == 1).count(), 8);
+
+    assert_eq!(b_mint.total_fills, 8);
+    assert_eq!(b_mint.mint_match_fills, 8);
+    assert_eq!(b_mint.orders.iter().filter(|o| o.active == 1).count(), 0);
+    assert_eq!(b_mint.ledger.iter().filter(|l| l.active == 1).count(), 8);
+
+    assert_eq!(b_merge.total_fills, 8);
+    assert_eq!(b_merge.merge_match_fills, 8);
+    assert_eq!(b_merge.orders.iter().filter(|o| o.active == 1).count(), 0);
+    assert_eq!(b_merge.ledger.iter().filter(|l| l.active == 1).count(), 8);
+
     println!(
         "\n=== VISE CLOB 8-FILL COMPUTE UNIT BENCHMARK (MAX_FILLS_PER_TX = 8) ===\n\
-         - 8-Fill Secondary Sweep:          {} CU\n\
-         - 8-Fill Atomic Mint-Match Sweep:  {} CU\n\
-         - 8-Fill Atomic Merge-Match Sweep: {} CU\n\
-         (Default Solana tx CU limit = 200,000 CU)\n",
+         - 8-Fill Secondary Sweep:          {} CU (fills={}, distinct_makers_credited={}, remaining_orders=0)\n\
+         - 8-Fill Atomic Mint-Match Sweep:  {} CU (fills={}, distinct_makers_credited={}, remaining_orders=0)\n\
+         - 8-Fill Atomic Merge-Match Sweep: {} CU (fills={}, distinct_makers_credited={}, remaining_orders=0)\n\
+         (CPIs batched outside matching loop via ExecutionPlan; Default Solana tx CU limit = 200,000 CU)\n",
         res_sec.compute_units_consumed,
+        b_sec.secondary_fills,
+        b_sec.ledger.iter().filter(|l| l.active == 1).count(),
         res_mint.compute_units_consumed,
-        res_merge.compute_units_consumed
+        b_mint.mint_match_fills,
+        b_mint.ledger.iter().filter(|l| l.active == 1).count(),
+        res_merge.compute_units_consumed,
+        b_merge.merge_match_fills,
+        b_merge.ledger.iter().filter(|l| l.active == 1).count(),
     );
 
     assert!(res_sec.compute_units_consumed < 200_000);

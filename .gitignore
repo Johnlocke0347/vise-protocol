@@ -19,6 +19,8 @@ app/node_modules/
 app/.next/
 app/out/
 app/dist/
+app/test-results/
+app/playwright-report/
 
 # Misc
 .DS_Store

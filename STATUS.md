@@ -101,6 +101,22 @@
 
 ---
 
-## Gate 5 — Institutional Dark Terminal Frontend (In Progress)
+## Gate 5 — Institutional Dark Terminal Frontend (`PASS`)
 - **Gate Start (`date -u`):** `2026-12-01T19:47:45Z` (`97.20h` remaining)
+- **Gate End (`date -u`):** `2026-12-02T04:01:52Z` (`88.97h` remaining)
+- **Items:**
+  - Next.js 14 + React 18 + Solana Wallet Adapter (`Phantom`, `Solflare`, Wallet Standard) institutional dark terminal in `app/` (`pnpm --filter vise-app build` exits `0` with zero TypeScript/build errors): **PASS**
+  - Module 1 — Execution Ticket (`Cap Borrow Cost` / `Fixed-Rate Short` / `Mint / Redeem`, IOC & Post-Only flags, devnet test USDC faucet, and explicit A1/A6/A10 disclosures): **PASS**
+  - Module 2 — Unified Normalized Order Book & On-Chain Execution Tape (`MINT-MATCH`, `MERGE-MATCH`, `SECONDARY` badges + Addendum A7 `BOOTSTRAP` quoter labeling): **PASS**
+  - Module 3 — Live On-Chain Solvency Proof Panel verifying all 5 exact invariants against live Devnet SPL Token & Token-2022 accounts with clickable Solana Explorer links: **PASS**
+  - Historical Squeeze Pain Chart (`app/src/components/SqueezePainChart.tsx`) rendered from cached 720-hour mainnet SOL Custody history (`data/sol_borrow_history_30d.json`) + interactive 7-day squeeze payoff toggle: **PASS**
+  - Browser wallet executes real Devnet Atomic Mint-Match via Playwright Chromium E2E (`app/e2e/browser-mint-match.spec.ts`) and Live Solvency Panel updates from live Devnet RPC (`sets: 8 -> 11`, `settlement_vault: 12.000000 -> 16.500000 USDC`, `ALL INVARIANTS EXACT`): **PASS**
+- **Cuts:** None
+- **Devnet Tx Hashes (Browser Wallet E2E):**
+  - Browser Wallet Atomic Mint-Match (3 contracts @ `$0.2818`, `slot 528538186`, `finalized`, `err: null`): `2wraVBRUhnp6dMHSprrWH4k2XN9NZpqFzHRhWKiVhaAvtfMsezSRBbLAEXMm7X8xz6nbdK8YPptQUfy3Wzx9Ai29`
+- **Next Gate:** Gate 6 — Submission package
 
+---
+
+## Gate 6 — Submission Package (In Progress)
+- **Gate Start (`date -u`):** `2026-12-02T04:01:52Z` (`88.97h` remaining)
