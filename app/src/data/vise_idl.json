@@ -1,0 +1,1696 @@
+{
+  "address": "J7Kq9jGTqRTd5DhT7FRc4Gf49S3gNZjN5T9Kej4h1KoK",
+  "metadata": {
+    "name": "vise",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Vise Protocol: Zero-liquidation perpetual borrow-rate strips on Solana"
+  },
+  "instructions": [
+    {
+      "name": "cancel_order",
+      "docs": [
+        "Cancels a resting order by `order_id` and refunds its exact remaining escrowed USDC or strip",
+        "tokens. Permanently unlocked both BEFORE and AFTER market settlement so maker funds can",
+        "never be trapped after expiry, and immediately evicts zero-balance zero-order ledger slots."
+      ],
+      "discriminator": [
+        95,
+        129,
+        237,
+        240,
+        8,
+        49,
+        223,
+        132
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market"
+        },
+        {
+          "name": "order_book",
+          "writable": true
+        },
+        {
+          "name": "long_mint"
+        },
+        {
+          "name": "short_mint"
+        },
+        {
+          "name": "usdc_escrow_vault",
+          "writable": true
+        },
+        {
+          "name": "long_escrow_vault",
+          "writable": true
+        },
+        {
+          "name": "short_escrow_vault",
+          "writable": true
+        },
+        {
+          "name": "owner_usdc",
+          "writable": true
+        },
+        {
+          "name": "owner_long",
+          "writable": true
+        },
+        {
+          "name": "owner_short",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "token_2022_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        }
+      ],
+      "args": [
+        {
+          "name": "order_id",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "claim_for",
+      "docs": [
+        "Permissionless sweep (`claim_for(owner)`, Addendum A5) of `owner`'s accumulated proceeds",
+        "strictly into `owner`'s own verified token accounts, freeing squatted zero-order ledger slots."
+      ],
+      "discriminator": [
+        245,
+        67,
+        97,
+        44,
+        59,
+        223,
+        144,
+        1
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "owner"
+        },
+        {
+          "name": "market"
+        },
+        {
+          "name": "order_book",
+          "writable": true
+        },
+        {
+          "name": "long_mint"
+        },
+        {
+          "name": "short_mint"
+        },
+        {
+          "name": "usdc_escrow_vault",
+          "writable": true
+        },
+        {
+          "name": "long_escrow_vault",
+          "writable": true
+        },
+        {
+          "name": "short_escrow_vault",
+          "writable": true
+        },
+        {
+          "name": "owner_usdc",
+          "writable": true
+        },
+        {
+          "name": "owner_long",
+          "writable": true
+        },
+        {
+          "name": "owner_short",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "token_2022_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "claim_proceeds",
+      "docs": [
+        "Maker-signed sweep of all accumulated USDC, `Rate Long`, and `Rate Short` proceeds in the",
+        "embedded claim ledger, evicting the ledger slot if `active_order_count == 0`.",
+        "Permanently unlocked both before and after market settlement."
+      ],
+      "discriminator": [
+        44,
+        76,
+        121,
+        111,
+        124,
+        251,
+        237,
+        5
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market"
+        },
+        {
+          "name": "order_book",
+          "writable": true
+        },
+        {
+          "name": "long_mint"
+        },
+        {
+          "name": "short_mint"
+        },
+        {
+          "name": "usdc_escrow_vault",
+          "writable": true
+        },
+        {
+          "name": "long_escrow_vault",
+          "writable": true
+        },
+        {
+          "name": "short_escrow_vault",
+          "writable": true
+        },
+        {
+          "name": "owner_usdc",
+          "writable": true
+        },
+        {
+          "name": "owner_long",
+          "writable": true
+        },
+        {
+          "name": "owner_short",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "token_2022_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "initialize_market",
+      "docs": [
+        "Initializes a new `RateMarket` keyed by `(custody, epoch_start_seed)`, validates `R_max`",
+        "exact micro-USDC divisibility, snapshots the extrapolated Custody cumulative interest rate",
+        "at the live on-chain clock, creates the segregated SPL Token USDC `settlement_vault` and",
+        "zero-decimal Token-2022 `long_mint` & `short_mint` (sole mint authority = `market` PDA,",
+        "freeze authority = `None`), and escrows the SOL keeper bounty inside `market`."
+      ],
+      "discriminator": [
+        35,
+        35,
+        189,
+        193,
+        155,
+        48,
+        170,
+        203
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "custody"
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "custody"
+              },
+              {
+                "kind": "arg",
+                "path": "params.epoch_start_seed"
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdc_mint"
+        },
+        {
+          "name": "settlement_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  116,
+                  116,
+                  108,
+                  101,
+                  109,
+                  101,
+                  110,
+                  116,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "long_mint",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  111,
+                  110,
+                  103,
+                  95,
+                  109,
+                  105,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "short_mint",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  104,
+                  111,
+                  114,
+                  116,
+                  95,
+                  109,
+                  105,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "token_2022_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "InitializeMarketParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "initialize_order_book",
+      "docs": [
+        "Initializes the bounded zero-copy inline `OrderBook` (`4,432`B < `10,240`B) and its three",
+        "dedicated escrow vaults (`usdc_escrow_vault` SPL Token; `long_escrow_vault` &",
+        "`short_escrow_vault` Token-2022), all under sole authority of the `market` PDA."
+      ],
+      "discriminator": [
+        93,
+        233,
+        9,
+        128,
+        33,
+        199,
+        152,
+        88
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "order_book",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  114,
+                  100,
+                  101,
+                  114,
+                  95,
+                  98,
+                  111,
+                  111,
+                  107
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdc_mint"
+        },
+        {
+          "name": "long_mint"
+        },
+        {
+          "name": "short_mint"
+        },
+        {
+          "name": "usdc_escrow_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  117,
+                  115,
+                  100,
+                  99,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "long_escrow_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  111,
+                  110,
+                  103,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "short_escrow_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  104,
+                  111,
+                  114,
+                  116,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "token_2022_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "mint_complete_set",
+      "docs": [
+        "Deposits exact `qty * r_max` micro-USDC into the segregated `settlement_vault` (SPL Token)",
+        "and mints `qty` zero-decimal `Rate Long` and `qty` `Rate Short` tokens (Token-2022)."
+      ],
+      "discriminator": [
+        70,
+        222,
+        130,
+        148,
+        234,
+        103,
+        137,
+        61
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "settlement_vault",
+          "writable": true
+        },
+        {
+          "name": "long_mint",
+          "writable": true
+        },
+        {
+          "name": "short_mint",
+          "writable": true
+        },
+        {
+          "name": "user_usdc",
+          "writable": true
+        },
+        {
+          "name": "user_long",
+          "writable": true
+        },
+        {
+          "name": "user_short",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "token_2022_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        }
+      ],
+      "args": [
+        {
+          "name": "qty",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "place_order",
+      "docs": [
+        "Submits a normalized limit/IOC/post-only order across any of the four intents",
+        "(`BuyLong`, `SellLong`, `BuyShort`, `SellShort`), executing up to `MAX_FILLS_PER_TX = 8`",
+        "maker-price fills across Secondary, Atomic Mint-Match, and Atomic Merge-Match engines,",
+        "and resting any uncrossed non-IOC remainder in CLOB escrow."
+      ],
+      "discriminator": [
+        51,
+        194,
+        155,
+        175,
+        109,
+        130,
+        96,
+        106
+      ],
+      "accounts": [
+        {
+          "name": "taker",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "order_book",
+          "writable": true
+        },
+        {
+          "name": "settlement_vault",
+          "writable": true
+        },
+        {
+          "name": "long_mint",
+          "writable": true
+        },
+        {
+          "name": "short_mint",
+          "writable": true
+        },
+        {
+          "name": "usdc_escrow_vault",
+          "writable": true
+        },
+        {
+          "name": "long_escrow_vault",
+          "writable": true
+        },
+        {
+          "name": "short_escrow_vault",
+          "writable": true
+        },
+        {
+          "name": "taker_usdc",
+          "writable": true
+        },
+        {
+          "name": "taker_long",
+          "writable": true
+        },
+        {
+          "name": "taker_short",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "token_2022_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "PlaceOrderParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "redeem_complete_set",
+      "docs": [
+        "Burns `qty` `Rate Long` and `qty` `Rate Short` tokens (Token-2022) prior to expiry and",
+        "returns exact `qty * r_max` micro-USDC from `settlement_vault` (SPL Token)."
+      ],
+      "discriminator": [
+        73,
+        220,
+        176,
+        168,
+        65,
+        16,
+        70,
+        239
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "settlement_vault",
+          "writable": true
+        },
+        {
+          "name": "long_mint",
+          "writable": true
+        },
+        {
+          "name": "short_mint",
+          "writable": true
+        },
+        {
+          "name": "user_usdc",
+          "writable": true
+        },
+        {
+          "name": "user_long",
+          "writable": true
+        },
+        {
+          "name": "user_short",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "token_2022_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        }
+      ],
+      "args": [
+        {
+          "name": "qty",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "redeem_long",
+      "docs": [
+        "Post-settlement redemption of `Rate Long` tokens. Cleanly burns tokens even if `payout_long == 0`."
+      ],
+      "discriminator": [
+        15,
+        222,
+        89,
+        202,
+        7,
+        120,
+        127,
+        165
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "settlement_vault",
+          "writable": true
+        },
+        {
+          "name": "long_mint",
+          "writable": true
+        },
+        {
+          "name": "user_usdc",
+          "writable": true
+        },
+        {
+          "name": "user_long",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "token_2022_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        }
+      ],
+      "args": [
+        {
+          "name": "qty",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "redeem_short",
+      "docs": [
+        "Post-settlement redemption of `Rate Short` tokens. Cleanly burns tokens even if `payout_short == 0`."
+      ],
+      "discriminator": [
+        237,
+        241,
+        107,
+        160,
+        93,
+        156,
+        137,
+        101
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "settlement_vault",
+          "writable": true
+        },
+        {
+          "name": "short_mint",
+          "writable": true
+        },
+        {
+          "name": "user_usdc",
+          "writable": true
+        },
+        {
+          "name": "user_short",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "token_2022_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        }
+      ],
+      "args": [
+        {
+          "name": "qty",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "settle",
+      "docs": [
+        "Permissionless settlement at or after `epoch_end`.",
+        "- Extrapolates forward to `epoch_end` when `custody.last_update <= epoch_end` (`drift_secs = 0`).",
+        "- Records exact `settlement_drift_secs = (custody.last_update - epoch_end)` without rewinding",
+        "when `custody.last_update > epoch_end`, setting `late_settled = 1` if above `max_drift_secs`.",
+        "- Locks exact zero-sum `(payout_long, payout_short)` (`payout_long + payout_short == r_max`).",
+        "- Distributes linearly decaying SOL keeper bounty (`100%` at `<= 30s`, `0%` at `>= 180s`,",
+        "remainder refunded to `creator`)."
+      ],
+      "discriminator": [
+        175,
+        42,
+        185,
+        87,
+        144,
+        131,
+        102,
+        212
+      ],
+      "accounts": [
+        {
+          "name": "settler",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "custody"
+        },
+        {
+          "name": "creator",
+          "writable": true
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "OrderBook",
+      "discriminator": [
+        55,
+        230,
+        125,
+        218,
+        149,
+        39,
+        65,
+        248
+      ]
+    },
+    {
+      "name": "RateMarket",
+      "discriminator": [
+        24,
+        53,
+        115,
+        127,
+        115,
+        183,
+        92,
+        106
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "UnsupportedAdapterVersion",
+      "msg": "Unsupported custody adapter version"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidCustodyOwner",
+      "msg": "Custody account owner does not match canonical program for selected adapter"
+    },
+    {
+      "code": 6002,
+      "name": "InvalidCustodyDataLen",
+      "msg": "Custody account data length is shorter than serialized Custody layout"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidCustodyDiscriminator",
+      "msg": "Custody account 8-byte discriminator mismatch"
+    },
+    {
+      "code": 6004,
+      "name": "UnsupportedLinearFundingMode",
+      "msg": "Linear hourlyFundingDbps mode is non-zero; Vise requires jump-rate custody mode"
+    },
+    {
+      "code": 6005,
+      "name": "InvalidJumpRateParams",
+      "msg": "Invalid jump-rate curve parameters on Custody account"
+    },
+    {
+      "code": 6006,
+      "name": "InvalidCustodyTimestamp",
+      "msg": "Custody last_update timestamp is invalid"
+    },
+    {
+      "code": 6007,
+      "name": "AccumulatorRegression",
+      "msg": "Cumulative interest rate regressed below opening snapshot"
+    },
+    {
+      "code": 6008,
+      "name": "MathOverflow",
+      "msg": "Checked integer arithmetic overflow or division by zero"
+    },
+    {
+      "code": 6009,
+      "name": "InvalidMarketParams",
+      "msg": "Invalid market configuration parameters"
+    },
+    {
+      "code": 6010,
+      "name": "RMaxNotExactInteger",
+      "msg": "R_max = notional_per_contract * cap_bps / 10_000 must be an exact whole micro-USDC >= 2"
+    },
+    {
+      "code": 6011,
+      "name": "InvalidCollateralDecimals",
+      "msg": "Collateral mint must be a 6-decimal SPL Token mint"
+    },
+    {
+      "code": 6012,
+      "name": "EpochSeedOutOfSync",
+      "msg": "epoch_start_seed is too far from current on-chain clock"
+    },
+    {
+      "code": 6013,
+      "name": "ZeroQuantity",
+      "msg": "Quantity must be strictly greater than zero"
+    },
+    {
+      "code": 6014,
+      "name": "MarketExpiredOrSettled",
+      "msg": "Market is no longer active or epoch has already expired"
+    },
+    {
+      "code": 6015,
+      "name": "MarketAlreadySettled",
+      "msg": "Market has already been settled"
+    },
+    {
+      "code": 6016,
+      "name": "SettlementTooEarly",
+      "msg": "Cannot settle market prior to epoch_end timestamp"
+    },
+    {
+      "code": 6017,
+      "name": "MarketNotSettled",
+      "msg": "Market must be settled before redeeming individual strips"
+    },
+    {
+      "code": 6018,
+      "name": "MarketAccountMismatch",
+      "msg": "Account does not match RateMarket configuration"
+    },
+    {
+      "code": 6019,
+      "name": "InsufficientRentReserve",
+      "msg": "Insufficient lamports in RateMarket to preserve rent exemption"
+    },
+    {
+      "code": 6020,
+      "name": "OrderBookAlreadyInitialized",
+      "msg": "Order book already initialized for this market"
+    },
+    {
+      "code": 6021,
+      "name": "OrderBookNotInitialized",
+      "msg": "Order book not initialized for this market"
+    },
+    {
+      "code": 6022,
+      "name": "InvalidOrderIntent",
+      "msg": "Invalid order intent or flags"
+    },
+    {
+      "code": 6023,
+      "name": "PriceOutOfBounds",
+      "msg": "Limit price must be strictly within [1, r_max - 1]"
+    },
+    {
+      "code": 6024,
+      "name": "BelowMinOrderQty",
+      "msg": "Order quantity is below market min_order_qty"
+    },
+    {
+      "code": 6025,
+      "name": "PostOnlyWouldCross",
+      "msg": "Post-only order would immediately cross resting liquidity"
+    },
+    {
+      "code": 6026,
+      "name": "SelfTradeBlocked",
+      "msg": "Self-trade against own resting order is blocked"
+    },
+    {
+      "code": 6027,
+      "name": "OrderBookFull",
+      "msg": "Inline order book is at maximum active order capacity (16)"
+    },
+    {
+      "code": 6028,
+      "name": "ClaimLedgerFull",
+      "msg": "Embedded maker claim ledger is at maximum capacity (16)"
+    },
+    {
+      "code": 6029,
+      "name": "OrderNotFound",
+      "msg": "Resting order not found"
+    },
+    {
+      "code": 6030,
+      "name": "UnauthorizedOrderCancel",
+      "msg": "Caller is not the owner of the resting order"
+    },
+    {
+      "code": 6031,
+      "name": "LedgerEntryNotFound",
+      "msg": "No ledger entry found for specified maker"
+    }
+  ],
+  "types": [
+    {
+      "name": "FillRecord",
+      "docs": [
+        "On-chain recent trade execution tape entry (`104` bytes, 8-byte aligned, zero implicit padding)."
+      ],
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "maker",
+            "type": "pubkey"
+          },
+          {
+            "name": "taker",
+            "type": "pubkey"
+          },
+          {
+            "name": "seq",
+            "type": "u64"
+          },
+          {
+            "name": "norm_price",
+            "type": "u64"
+          },
+          {
+            "name": "qty",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "match_kind",
+            "type": "u8"
+          },
+          {
+            "name": "taker_intent",
+            "type": "u8"
+          },
+          {
+            "name": "maker_intent",
+            "type": "u8"
+          },
+          {
+            "name": "active",
+            "type": "u8"
+          },
+          {
+            "name": "_padding",
+            "type": {
+              "array": [
+                "u8",
+                4
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "InitializeMarketParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "epoch_start_seed",
+            "type": "i64"
+          },
+          {
+            "name": "epoch_duration_secs",
+            "type": "i64"
+          },
+          {
+            "name": "notional_per_contract",
+            "type": "u64"
+          },
+          {
+            "name": "cap_bps",
+            "type": "u64"
+          },
+          {
+            "name": "min_order_qty",
+            "type": "u64"
+          },
+          {
+            "name": "max_drift_secs",
+            "type": "u64"
+          },
+          {
+            "name": "keeper_bounty_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "adapter_version",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MakerLedgerEntry",
+      "docs": [
+        "Embedded maker claim ledger slot (`64` bytes, 8-byte aligned, zero implicit padding)."
+      ],
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "claimable_usdc",
+            "type": "u64"
+          },
+          {
+            "name": "claimable_long",
+            "type": "u64"
+          },
+          {
+            "name": "claimable_short",
+            "type": "u64"
+          },
+          {
+            "name": "active_order_count",
+            "type": "u16"
+          },
+          {
+            "name": "active",
+            "type": "u8"
+          },
+          {
+            "name": "_padding",
+            "type": {
+              "array": [
+                "u8",
+                5
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "OrderBook",
+      "docs": [
+        "Zero-copy inline `OrderBook` (`4,424` bytes + `8`-byte discriminator = `4,432` bytes < `10,240`B)."
+      ],
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "usdc_escrow_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "long_escrow_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "short_escrow_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "next_order_id",
+            "type": "u64"
+          },
+          {
+            "name": "total_escrowed_usdc",
+            "type": "u64"
+          },
+          {
+            "name": "total_escrowed_long",
+            "type": "u64"
+          },
+          {
+            "name": "total_escrowed_short",
+            "type": "u64"
+          },
+          {
+            "name": "total_fills",
+            "type": "u64"
+          },
+          {
+            "name": "secondary_fills",
+            "type": "u64"
+          },
+          {
+            "name": "mint_match_fills",
+            "type": "u64"
+          },
+          {
+            "name": "merge_match_fills",
+            "type": "u64"
+          },
+          {
+            "name": "orders",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "OrderSlot"
+                  }
+                },
+                16
+              ]
+            }
+          },
+          {
+            "name": "ledger",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "MakerLedgerEntry"
+                  }
+                },
+                16
+              ]
+            }
+          },
+          {
+            "name": "tape",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "FillRecord"
+                  }
+                },
+                16
+              ]
+            }
+          },
+          {
+            "name": "tape_head",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "_padding",
+            "type": {
+              "array": [
+                "u8",
+                6
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "OrderSlot",
+      "docs": [
+        "Resting order slot (`96` bytes, 8-byte aligned, zero implicit padding)."
+      ],
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "order_id",
+            "type": "u64"
+          },
+          {
+            "name": "norm_price",
+            "type": "u64"
+          },
+          {
+            "name": "raw_price",
+            "type": "u64"
+          },
+          {
+            "name": "qty_remaining",
+            "type": "u64"
+          },
+          {
+            "name": "qty_initial",
+            "type": "u64"
+          },
+          {
+            "name": "escrowed_amount",
+            "type": "u64"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "active",
+            "type": "u8"
+          },
+          {
+            "name": "intent",
+            "type": "u8"
+          },
+          {
+            "name": "side",
+            "type": "u8"
+          },
+          {
+            "name": "escrow_asset",
+            "type": "u8"
+          },
+          {
+            "name": "_padding",
+            "type": {
+              "array": [
+                "u8",
+                4
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "PlaceOrderParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "intent",
+            "type": "u8"
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "qty",
+            "type": "u64"
+          },
+          {
+            "name": "ioc",
+            "type": "bool"
+          },
+          {
+            "name": "post_only",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RateMarket",
+      "docs": [
+        "Zero-copy `RateMarket` account (`432` bytes + `8`-byte Anchor discriminator = `440` bytes).",
+        "",
+        "Fields are ordered strictly from 32-byte pubkeys -> 8-byte integers -> 16-byte LE byte arrays ->",
+        "1-byte flags + explicit `_padding: [u8; 3]`, ensuring zero implicit compiler padding and identical",
+        "layout across x86_64 host tests and SBF."
+      ],
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "custody",
+            "type": "pubkey"
+          },
+          {
+            "name": "usdc_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "settlement_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "long_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "short_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "order_book",
+            "type": "pubkey"
+          },
+          {
+            "name": "epoch_start_seed",
+            "type": "i64"
+          },
+          {
+            "name": "epoch_start",
+            "type": "i64"
+          },
+          {
+            "name": "epoch_end",
+            "type": "i64"
+          },
+          {
+            "name": "settled_at",
+            "type": "i64"
+          },
+          {
+            "name": "custody_last_update_at_init",
+            "type": "i64"
+          },
+          {
+            "name": "custody_last_update_at_settle",
+            "type": "i64"
+          },
+          {
+            "name": "notional_per_contract",
+            "type": "u64"
+          },
+          {
+            "name": "cap_bps",
+            "type": "u64"
+          },
+          {
+            "name": "r_max",
+            "type": "u64"
+          },
+          {
+            "name": "min_order_qty",
+            "type": "u64"
+          },
+          {
+            "name": "max_drift_secs",
+            "type": "u64"
+          },
+          {
+            "name": "total_sets_outstanding",
+            "type": "u64"
+          },
+          {
+            "name": "remaining_long_supply",
+            "type": "u64"
+          },
+          {
+            "name": "remaining_short_supply",
+            "type": "u64"
+          },
+          {
+            "name": "payout_long",
+            "type": "u64"
+          },
+          {
+            "name": "payout_short",
+            "type": "u64"
+          },
+          {
+            "name": "keeper_bounty_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "keeper_bounty_paid",
+            "type": "u64"
+          },
+          {
+            "name": "creator_bounty_refunded",
+            "type": "u64"
+          },
+          {
+            "name": "settlement_drift_secs",
+            "type": "u64"
+          },
+          {
+            "name": "settlement_lag_secs",
+            "type": "u64"
+          },
+          {
+            "name": "opening_rate_le",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "closing_rate_le",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "type": "u8"
+          },
+          {
+            "name": "adapter_version",
+            "type": "u8"
+          },
+          {
+            "name": "late_settled",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "order_book_initialized",
+            "type": "u8"
+          },
+          {
+            "name": "_padding",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
