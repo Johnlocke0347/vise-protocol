@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import historyJson from "@/data/sol_borrow_history_30d.json";
+import jumpCurvesJson from "@/data/jump_rate_curves.json";
 
 interface HourlyPoint {
   timestamp: number;
@@ -12,43 +13,105 @@ interface HourlyPoint {
   annualizedBorrowAprPct: number;
 }
 
+interface CurvePoint {
+  utilizationPct: number;
+  annualizedAprPct: number;
+  hourlyBorrowPct: number;
+}
+
 export function SqueezePainChart({
-  hedgedNotionalUsd = 10000,
-  lockedLongPriceUsd = 0.25,
-  rMaxUsd = 1.5,
+  custodyKind = "sol",
+  liveUtilizationPct,
+  liveAprPct,
+  lockedLongPriceUsd = 0.2518,
+  notionalUsd = 100,
+  capBps = 150,
+  epochDurationSecs = 7 * 86_400,
 }: {
-  hedgedNotionalUsd?: number;
+  custodyKind?: "sol" | "usdc";
+  liveUtilizationPct?: number;
+  liveAprPct?: number;
   lockedLongPriceUsd?: number;
-  rMaxUsd?: number;
+  notionalUsd?: number;
+  capBps?: number;
+  epochDurationSecs?: number;
 }) {
-  const [mode, setMode] = useState<"mainnet30d" | "squeezePayoff">("mainnet30d");
+  const [view, setView] = useState<"jumpCurve" | "calmRegime30d">("jumpCurve");
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
-  const points = (historyJson.hourlyPoints as HourlyPoint[]) || [];
-  const contracts = Math.max(1, Math.round(hedgedNotionalUsd / 100));
+  const curveData = jumpCurvesJson.custodies[custodyKind];
+  const curvePoints = curveData.curvePoints as CurvePoint[];
+  const historyPoints = (historyJson.hourlyPoints as HourlyPoint[]) || [];
 
-  const chartGeom = useMemo(() => {
+  const effectiveTenorDays =
+    epochDurationSecs < 3600 ? 7 : Math.max(1, epochDurationSecs / 86_400);
+  const lockedAprPct =
+    notionalUsd > 0 ? (lockedLongPriceUsd / notionalUsd) * (365 / effectiveTenorDays) * 100 : 0;
+  const epochCapAprPct = (capBps / 100) * (365 / effectiveTenorDays);
+
+  const curUtilPct =
+    typeof liveUtilizationPct === "number" && Number.isFinite(liveUtilizationPct)
+      ? liveUtilizationPct
+      : curveData.fixtureSnapshot.utilizationPct;
+  const curAprPct =
+    typeof liveAprPct === "number" && Number.isFinite(liveAprPct)
+      ? liveAprPct
+      : curveData.fixtureSnapshot.annualizedAprPct;
+
+  const geom = useMemo(() => {
     const w = 960;
-    const h = 220;
-    const padL = 52;
-    const padR = 20;
-    const padT = 16;
-    const padB = 28;
+    const h = 248;
+    const padL = 56;
+    const padR = 24;
+    const padT = 20;
+    const padB = 30;
     const plotW = w - padL - padR;
     const plotH = h - padT - padB;
 
-    if (mode === "mainnet30d" && points.length > 1) {
-      const minApr = 11.5;
-      const maxApr = 16.0;
-      const lockedApr = (lockedLongPriceUsd / 100) * (365 / 7) * 100;
-      const toX = (i: number) => padL + (i / (points.length - 1)) * plotW;
-      const toY = (apr: number) =>
-        padT + plotH - ((Math.min(maxApr, Math.max(minApr, apr)) - minApr) / (maxApr - minApr)) * plotH;
+    if (view === "jumpCurve") {
+      const maxCurveApr = curveData.jumpRateState.maxAprPct;
+      const yMax = Math.max(maxCurveApr, Math.min(maxCurveApr * 1.15, epochCapAprPct * 1.05));
+      const yMin = 0;
 
-      const dApr = points
-        .map((p, i) => `${i === 0 ? "M" : "L"}${toX(i).toFixed(1)},${toY(p.annualizedBorrowAprPct).toFixed(1)}`)
+      const toX = (uPct: number) => padL + (Math.min(100, Math.max(0, uPct)) / 100) * plotW;
+      const toY = (apr: number) =>
+        padT + plotH - ((Math.min(yMax, Math.max(yMin, apr)) - yMin) / (yMax - yMin)) * plotH;
+
+      const dCurve = curvePoints
+        .map((p, i) => `${i === 0 ? "M" : "L"}${toX(p.utilizationPct).toFixed(1)},${toY(p.annualizedAprPct).toFixed(1)}`)
         .join(" ");
-      const yLocked = toY(lockedApr);
+
+      const kinkU = curveData.jumpRateState.targetUtilizationPct;
+      const kinkApr = curveData.jumpRateState.targetAprPct;
+      const kinkX = toX(kinkU);
+      const kinkY = toY(kinkApr);
+
+      // Post-kink shaded acceleration zone
+      const postKinkPts = curvePoints.filter((p) => p.utilizationPct >= kinkU);
+      const dAccelerationArea =
+        postKinkPts.length > 1
+          ? [
+              `M${toX(postKinkPts[0].utilizationPct).toFixed(1)},${(padT + plotH).toFixed(1)}`,
+              ...postKinkPts.map(
+                (p) => `L${toX(p.utilizationPct).toFixed(1)},${toY(p.annualizedAprPct).toFixed(1)}`
+              ),
+              `L${toX(postKinkPts[postKinkPts.length - 1].utilizationPct).toFixed(1)},${(padT + plotH).toFixed(1)}`,
+              "Z",
+            ].join(" ")
+          : "";
+
+      const tickStep = maxCurveApr >= 100 ? 30 : 3;
+      const yTicks: Array<{ label: string; y: number }> = [];
+      for (let v = 0; v <= Math.ceil(yMax); v += tickStep) {
+        if (v <= yMax + 0.01) {
+          yTicks.push({ label: `${v}%`, y: toY(v) });
+        }
+      }
+
+      const xTicks = [0, 20, 40, 60, kinkU, 100]
+        .filter((v, idx, arr) => arr.indexOf(v) === idx)
+        .sort((a, b) => a - b)
+        .map((u) => ({ label: `${u}%`, x: toX(u), isKink: u === kinkU }));
 
       return {
         w,
@@ -59,34 +122,40 @@ export function SqueezePainChart({
         padB,
         plotW,
         plotH,
-        dPrimary: dApr,
-        dSecondary: `M${padL},${yLocked.toFixed(1)} L${w - padR},${yLocked.toFixed(1)}`,
-        yTicks: [12, 13, 14, 15, 16].map((v) => ({ label: `${v}%`, y: toY(v) })),
-        lockedApr,
+        yMax,
+        dCurve,
+        dAccelerationArea,
+        kinkX,
+        kinkY,
+        kinkU,
+        kinkApr,
+        liveX: toX(curUtilPct),
+        liveY: toY(curAprPct),
+        lockedY: toY(lockedAprPct),
+        capY: toY(Math.min(yMax, epochCapAprPct)),
+        capAboveAxis: epochCapAprPct > yMax,
+        yTicks,
+        xTicks,
         toX,
         toY,
       };
     } else {
-      // Worked-example 7-day squeeze payoff curve across 0%..2.50% 7-day realized borrow fee ($0..$250 on $10k)
-      const steps = 50;
-      const maxFeeUsd = contracts * rMaxUsd * 1.65;
-      const upfrontCost = contracts * lockedLongPriceUsd;
-      const capDollar = contracts * rMaxUsd;
+      const minApr = 12.0;
+      const maxApr = 15.5;
+      const toX = (i: number) =>
+        padL + (i / Math.max(1, historyPoints.length - 1)) * plotW;
+      const toY = (apr: number) =>
+        padT +
+        plotH -
+        ((Math.min(maxApr, Math.max(minApr, apr)) - minApr) / (maxApr - minApr)) * plotH;
 
-      const toX = (i: number) => padL + (i / steps) * plotW;
-      const toY = (usd: number) => padT + plotH - (Math.min(maxFeeUsd, Math.max(0, usd)) / maxFeeUsd) * plotH;
+      const dHistory = historyPoints
+        .map(
+          (p, i) =>
+            `${i === 0 ? "M" : "L"}${toX(i).toFixed(1)},${toY(p.annualizedBorrowAprPct).toFixed(1)}`
+        )
+        .join(" ");
 
-      const unhedgedPts: string[] = [];
-      const hedgedPts: string[] = [];
-      for (let i = 0; i <= steps; i++) {
-        const realizedFee = (i / steps) * maxFeeUsd;
-        const stripPayout = Math.min(realizedFee, capDollar);
-        const netHedgedCost = realizedFee - stripPayout + upfrontCost;
-        unhedgedPts.push(`${i === 0 ? "M" : "L"}${toX(i).toFixed(1)},${toY(realizedFee).toFixed(1)}`);
-        hedgedPts.push(`${i === 0 ? "M" : "L"}${toX(i).toFixed(1)},${toY(netHedgedCost).toFixed(1)}`);
-      }
-
-      const tickVals = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * maxFeeUsd));
       return {
         w,
         h,
@@ -96,144 +165,213 @@ export function SqueezePainChart({
         padB,
         plotW,
         plotH,
-        dPrimary: unhedgedPts.join(" "),
-        dSecondary: hedgedPts.join(" "),
-        yTicks: tickVals.map((v) => ({ label: `$${v}`, y: toY(v) })),
-        lockedApr: (lockedLongPriceUsd / 100) * (365 / 7) * 100,
+        yMax: maxApr,
+        dCurve: dHistory,
+        dAccelerationArea: "",
+        kinkX: 0,
+        kinkY: 0,
+        kinkU: curveData.jumpRateState.targetUtilizationPct,
+        kinkApr: curveData.jumpRateState.targetAprPct,
+        liveX: 0,
+        liveY: 0,
+        lockedY: toY(lockedAprPct),
+        capY: padT,
+        capAboveAxis: true,
+        yTicks: [12, 13, 14, 15].map((v) => ({ label: `${v}%`, y: toY(v) })),
+        xTicks: [],
         toX,
         toY,
       };
     }
-  }, [mode, points, contracts, lockedLongPriceUsd, rMaxUsd]);
+  }, [
+    view,
+    curveData,
+    curvePoints,
+    historyPoints,
+    curUtilPct,
+    curAprPct,
+    lockedAprPct,
+    epochCapAprPct,
+  ]);
 
-  const activePoint =
-    mode === "mainnet30d" && hoverIdx !== null && points[hoverIdx]
-      ? points[hoverIdx]
-      : points[points.length - 1];
+  const hoveredCurvePoint =
+    view === "jumpCurve" && hoverIdx !== null && curvePoints[hoverIdx]
+      ? curvePoints[hoverIdx]
+      : null;
+  const hoveredHistoryPoint =
+    view === "calmRegime30d" && hoverIdx !== null && historyPoints[hoverIdx]
+      ? historyPoints[hoverIdx]
+      : historyPoints[historyPoints.length - 1];
 
   return (
-    <section className="panel" id="historical-squeeze-chart-panel">
+    <section className="panel" id="rate-risk-curve-panel">
       <div className="panel-header">
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <span className="panel-title">
-            Historical Mainnet SOL Custody Borrow Rate &amp; Squeeze Carry Protection
-          </span>
+          <span className="panel-title">Carry Regime &amp; Jump-Curve Risk</span>
           <span className="mono" style={{ fontSize: 11, color: "var(--text-muted)" }}>
-            720 Cached On-Chain Hourly Snapshots ({historyJson.totalOpenSolPositionsScanned.toLocaleString()} Mainnet Positions Scanned)
+            {view === "jumpCurve"
+              ? `Verified Mainnet ${curveData.scopeLabel} JumpRateState (offsets 352..384)`
+              : `Calm Regime Realized Carry · 720 Mainnet Hourly Points (${historyJson.totalOpenSolPositionsScanned.toLocaleString()} Positions Scanned)`}
           </span>
         </div>
         <div style={{ display: "flex", gap: 6 }}>
           <button
+            id="chart-tab-jump-curve"
             type="button"
-            className={`mini-btn ${mode === "mainnet30d" ? "active" : ""}`}
+            className="mini-btn"
             style={
-              mode === "mainnet30d"
-                ? { borderColor: "var(--border-strong)", color: "var(--text-primary)" }
+              view === "jumpCurve"
+                ? { borderColor: "var(--border-strong)", color: "var(--text-primary)", background: "var(--bg-control-hover)" }
                 : undefined
             }
-            onClick={() => setMode("mainnet30d")}
+            onClick={() => {
+              setHoverIdx(null);
+              setView("jumpCurve");
+            }}
           >
-            30d Realized Mainnet APR
+            On-Chain Jump-Rate Curve
           </button>
           <button
+            id="chart-tab-calm-30d"
             type="button"
-            className={`mini-btn ${mode === "squeezePayoff" ? "active" : ""}`}
+            className="mini-btn"
             style={
-              mode === "squeezePayoff"
-                ? { borderColor: "var(--border-strong)", color: "var(--text-primary)" }
+              view === "calmRegime30d"
+                ? { borderColor: "var(--border-strong)", color: "var(--text-primary)", background: "var(--bg-control-hover)" }
                 : undefined
             }
-            onClick={() => setMode("squeezePayoff")}
+            onClick={() => {
+              setHoverIdx(null);
+              setView("calmRegime30d");
+            }}
           >
-            7d Squeeze Carry Payoff (${hedgedNotionalUsd.toLocaleString()} Notional)
+            30d Realized Carry (Calm Regime)
           </button>
         </div>
       </div>
 
       <div className="panel-body" style={{ gap: 10 }}>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 12,
-            fontSize: 12,
-          }}
-        >
-          {mode === "mainnet30d" ? (
-            <>
-              <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
-                <span>
-                  <span style={{ color: "var(--text-muted)" }}>30d Range: </span>
-                  <strong className="mono">
-                    {historyJson.summary30d.minAnnualizedAprPct.toFixed(2)}% –{" "}
-                    {historyJson.summary30d.maxAnnualizedAprPct.toFixed(2)}% APR
-                  </strong>
-                </span>
-                <span>
-                  <span style={{ color: "var(--text-muted)" }}>30d Mean: </span>
-                  <strong className="mono">
-                    {historyJson.summary30d.meanAnnualizedAprPct.toFixed(2)}% APR
-                  </strong>
-                </span>
-                <span>
-                  <span style={{ color: "var(--text-muted)" }}>Vise Implied Lock: </span>
-                  <strong className="mono" style={{ color: "var(--emerald)" }}>
-                    {chartGeom.lockedApr.toFixed(2)}% APR (${lockedLongPriceUsd.toFixed(4)}/contract)
-                  </strong>
-                </span>
-              </div>
-              {activePoint && (
-                <div className="mono" style={{ fontSize: 11.5, color: "var(--text-secondary)" }}>
-                  {activePoint.isoUtc.slice(0, 16).replace("T", " ")} UTC · APR{" "}
-                  <strong style={{ color: "var(--amber)" }}>
-                    {activePoint.annualizedBorrowAprPct.toFixed(2)}%
-                  </strong>{" "}
-                  · CumRate {activePoint.cumulativeInterestRate}
-                </div>
-              )}
-            </>
-          ) : (
-            <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
+        {view === "jumpCurve" ? (
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 12,
+              fontSize: 12,
+            }}
+          >
+            <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
               <span>
-                <span style={{ color: "var(--crimson)" }}>■ Unhedged Variable Drain: </span>
-                <span className="mono">Linear 1:1 exposure to utilization spikes (up to 150% APR kink max)</span>
+                <span style={{ color: "var(--emerald)" }}>● Live Custody: </span>
+                <strong className="mono">
+                  {curUtilPct.toFixed(2)}% util → {curAprPct.toFixed(2)}% APR
+                </strong>
               </span>
               <span>
-                <span style={{ color: "var(--emerald)" }}>■ Vise Rate Long Hedged Carry: </span>
-                <span className="mono">
-                  Flat ${(contracts * lockedLongPriceUsd).toFixed(2)} across [0, ${(contracts * rMaxUsd).toFixed(2)}] realized fees; bounded above R_max
-                </span>
+                <span style={{ color: "var(--crimson)" }}>▲ Jump Kink: </span>
+                <strong className="mono">
+                  {curveData.jumpRateState.targetUtilizationPct}% util ({curveData.jumpRateState.targetAprPct}% → {curveData.jumpRateState.maxAprPct}% APR)
+                </strong>
+              </span>
+              <span>
+                <span style={{ color: "var(--emerald)" }}>╌ Vise Fixed Strip: </span>
+                <strong className="mono">{lockedAprPct.toFixed(2)}% APR</strong>
+              </span>
+              <span>
+                <span style={{ color: "var(--ice)" }}>╌ Epoch Cap ({capBps} bps / {Math.round(effectiveTenorDays)}d): </span>
+                <strong className="mono">{epochCapAprPct.toFixed(1)}% APR ceiling</strong>
               </span>
             </div>
-          )}
-        </div>
+
+            {hoveredCurvePoint && (
+              <div className="mono" style={{ fontSize: 11.5, color: "var(--text-secondary)" }}>
+                Util <strong>{hoveredCurvePoint.utilizationPct.toFixed(0)}%</strong> · Borrow APR{" "}
+                <strong style={{ color: "var(--amber)" }}>
+                  {hoveredCurvePoint.annualizedAprPct.toFixed(2)}%
+                </strong>{" "}
+                ({hoveredCurvePoint.hourlyBorrowPct.toFixed(5)}%/hr)
+              </div>
+            )}
+          </div>
+        ) : (
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 12,
+              fontSize: 12,
+            }}
+          >
+            <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+              <span>
+                <strong style={{ color: "var(--text-primary)" }}>
+                  Calm Regime Realized Carry
+                </strong>
+                <span style={{ color: "var(--text-muted)" }}>
+                  {" "}— why Rate Long protection is cheap to lock in before utilization crosses the{" "}
+                  {jumpCurvesJson.custodies.sol.jumpRateState.targetUtilizationPct}% Jump kink.
+                </span>
+              </span>
+              <span>
+                <span style={{ color: "var(--text-muted)" }}>30d SOL Range: </span>
+                <strong className="mono">
+                  {historyJson.summary30d.minAnnualizedAprPct.toFixed(2)}%–
+                  {historyJson.summary30d.maxAnnualizedAprPct.toFixed(2)}% APR
+                </strong>{" "}
+                (mean <span className="mono">{historyJson.summary30d.meanAnnualizedAprPct.toFixed(2)}%</span>)
+              </span>
+            </div>
+            {hoveredHistoryPoint && (
+              <div className="mono" style={{ fontSize: 11.5, color: "var(--text-secondary)" }}>
+                {hoveredHistoryPoint.isoUtc.slice(0, 16).replace("T", " ")} UTC · APR{" "}
+                <strong style={{ color: "var(--amber)" }}>
+                  {hoveredHistoryPoint.annualizedBorrowAprPct.toFixed(2)}%
+                </strong>
+              </div>
+            )}
+          </div>
+        )}
 
         <svg
-          viewBox={`0 0 ${chartGeom.w} ${chartGeom.h}`}
-          style={{ width: "100%", height: "auto", display: "block", background: "var(--bg-canvas)", borderRadius: 4, border: "1px solid var(--border-subtle)" }}
+          id="rate-risk-curve-svg"
+          viewBox={`0 0 ${geom.w} ${geom.h}`}
+          style={{
+            width: "100%",
+            height: "auto",
+            display: "block",
+            background: "var(--bg-canvas)",
+            borderRadius: 4,
+            border: "1px solid var(--border-subtle)",
+          }}
           onMouseLeave={() => setHoverIdx(null)}
           onMouseMove={(e) => {
-            if (mode !== "mainnet30d" || points.length < 2) return;
             const rect = e.currentTarget.getBoundingClientRect();
-            const relX = ((e.clientX - rect.left) / rect.width) * chartGeom.w;
-            const frac = Math.min(1, Math.max(0, (relX - chartGeom.padL) / chartGeom.plotW));
-            setHoverIdx(Math.round(frac * (points.length - 1)));
+            const relX = ((e.clientX - rect.left) / rect.width) * geom.w;
+            const frac = Math.min(1, Math.max(0, (relX - geom.padL) / geom.plotW));
+            if (view === "jumpCurve") {
+              setHoverIdx(Math.round(frac * (curvePoints.length - 1)));
+            } else if (historyPoints.length > 1) {
+              setHoverIdx(Math.round(frac * (historyPoints.length - 1)));
+            }
           }}
         >
-          {chartGeom.yTicks.map((t, idx) => (
+          {/* Horizontal grid & Y axis ticks */}
+          {geom.yTicks.map((t, idx) => (
             <g key={idx}>
               <line
-                x1={chartGeom.padL}
-                x2={chartGeom.w - chartGeom.padR}
+                x1={geom.padL}
+                x2={geom.w - geom.padR}
                 y1={t.y}
                 y2={t.y}
                 stroke="rgba(255,255,255,0.055)"
                 strokeDasharray="3 3"
               />
               <text
-                x={chartGeom.padL - 8}
+                x={geom.padL - 8}
                 y={t.y + 4}
                 textAnchor="end"
                 fill="hsl(216, 12%, 48%)"
@@ -245,53 +383,187 @@ export function SqueezePainChart({
             </g>
           ))}
 
-          <path
-            d={chartGeom.dPrimary}
-            fill="none"
-            stroke={mode === "mainnet30d" ? "hsl(38, 92%, 54%)" : "hsl(0, 78%, 60%)"}
-            strokeWidth="1.75"
-          />
-          <path
-            d={chartGeom.dSecondary}
-            fill="none"
-            stroke="hsl(158, 72%, 44%)"
-            strokeWidth="1.75"
-            strokeDasharray={mode === "mainnet30d" ? "5 4" : undefined}
-          />
+          {view === "jumpCurve" ? (
+            <>
+              {/* Post-kink steep acceleration fill */}
+              {geom.dAccelerationArea && (
+                <path d={geom.dAccelerationArea} fill="hsla(0, 78%, 60%, 0.085)" />
+              )}
 
-          {mode === "mainnet30d" && hoverIdx !== null && points[hoverIdx] && (
-            <line
-              x1={chartGeom.toX(hoverIdx)}
-              x2={chartGeom.toX(hoverIdx)}
-              y1={chartGeom.padT}
-              y2={chartGeom.h - chartGeom.padB}
-              stroke="rgba(255,255,255,0.25)"
-            />
+              {/* Kink vertical guide */}
+              <line
+                x1={geom.kinkX}
+                x2={geom.kinkX}
+                y1={geom.padT}
+                y2={geom.h - geom.padB}
+                stroke="hsla(0, 78%, 60%, 0.45)"
+                strokeDasharray="4 4"
+              />
+              <text
+                x={geom.kinkX - 6}
+                y={geom.padT + 12}
+                textAnchor="end"
+                fill="hsl(0, 78%, 68%)"
+                fontSize="10"
+                fontFamily="IBM Plex Mono, monospace"
+              >
+                KINK {geom.kinkU}% ({geom.kinkApr}% APR)
+              </text>
+
+              {/* Vise epoch cap annualized ceiling line */}
+              <line
+                x1={geom.padL}
+                x2={geom.w - geom.padR}
+                y1={geom.capY}
+                y2={geom.capY}
+                stroke="hsl(198, 86%, 58%)"
+                strokeWidth="1.25"
+                strokeDasharray="6 4"
+              />
+              <text
+                x={geom.padL + 6}
+                y={Math.max(geom.padT + 11, geom.capY - 5)}
+                fill="hsl(198, 86%, 68%)"
+                fontSize="10"
+                fontFamily="IBM Plex Mono, monospace"
+              >
+                VISE EPOCH CAP CEILING: {epochCapAprPct.toFixed(1)}% APR
+                {geom.capAboveAxis ? " (ABOVE 100% UTIL MAX)" : ""}
+              </text>
+
+              {/* Vise implied fixed strip APR line */}
+              <line
+                x1={geom.padL}
+                x2={geom.w - geom.padR}
+                y1={geom.lockedY}
+                y2={geom.lockedY}
+                stroke="hsl(158, 72%, 44%)"
+                strokeWidth="1.25"
+                strokeDasharray="4 3"
+              />
+              <text
+                x={geom.w - geom.padR - 6}
+                y={Math.min(geom.h - geom.padB - 4, geom.lockedY - 5)}
+                textAnchor="end"
+                fill="hsl(158, 72%, 52%)"
+                fontSize="10"
+                fontFamily="IBM Plex Mono, monospace"
+              >
+                VISE FIXED STRIP: {lockedAprPct.toFixed(2)}% APR
+              </text>
+
+              {/* Piecewise-linear on-chain Jump-Rate curve */}
+              <path
+                d={geom.dCurve}
+                fill="none"
+                stroke="hsl(38, 92%, 54%)"
+                strokeWidth="2.2"
+              />
+
+              {/* Kink vertex marker */}
+              <circle
+                cx={geom.kinkX}
+                cy={geom.kinkY}
+                r="4"
+                fill="hsl(0, 78%, 60%)"
+                stroke="hsl(220, 26%, 5%)"
+                strokeWidth="1.5"
+              />
+
+              {/* Live current Custody utilization & APR dot */}
+              <circle
+                cx={geom.liveX}
+                cy={geom.liveY}
+                r="5.5"
+                fill="hsl(158, 72%, 44%)"
+                stroke="hsl(210, 20%, 94%)"
+                strokeWidth="1.8"
+              />
+              <text
+                x={Math.min(geom.w - geom.padR - 120, geom.liveX + 10)}
+                y={Math.max(geom.padT + 24, geom.liveY - 8)}
+                fill="hsl(210, 20%, 94%)"
+                fontSize="10.5"
+                fontWeight="600"
+                fontFamily="IBM Plex Mono, monospace"
+              >
+                LIVE: {curUtilPct.toFixed(1)}% / {curAprPct.toFixed(2)}%
+              </text>
+
+              {/* Hover crosshair */}
+              {hoveredCurvePoint && (
+                <line
+                  x1={geom.toX(hoveredCurvePoint.utilizationPct)}
+                  x2={geom.toX(hoveredCurvePoint.utilizationPct)}
+                  y1={geom.padT}
+                  y2={geom.h - geom.padB}
+                  stroke="rgba(255,255,255,0.22)"
+                />
+              )}
+
+              {/* X-axis utilization ticks */}
+              {geom.xTicks.map((xt, idx) => (
+                <text
+                  key={idx}
+                  x={xt.x}
+                  y={geom.h - 10}
+                  textAnchor="middle"
+                  fill={xt.isKink ? "hsl(0, 78%, 68%)" : "hsl(216, 12%, 48%)"}
+                  fontSize="10"
+                  fontFamily="IBM Plex Mono, monospace"
+                >
+                  {xt.label}
+                </text>
+              ))}
+            </>
+          ) : (
+            <>
+              {/* Calm regime 30d realized APR series */}
+              <path
+                d={geom.dCurve}
+                fill="none"
+                stroke="hsl(38, 92%, 54%)"
+                strokeWidth="1.8"
+              />
+              <line
+                x1={geom.padL}
+                x2={geom.w - geom.padR}
+                y1={geom.lockedY}
+                y2={geom.lockedY}
+                stroke="hsl(158, 72%, 44%)"
+                strokeWidth="1.4"
+                strokeDasharray="5 4"
+              />
+              {hoverIdx !== null && historyPoints[hoverIdx] && (
+                <line
+                  x1={geom.toX(hoverIdx)}
+                  x2={geom.toX(hoverIdx)}
+                  y1={geom.padT}
+                  y2={geom.h - geom.padB}
+                  stroke="rgba(255,255,255,0.25)"
+                />
+              )}
+              <text
+                x={geom.padL}
+                y={geom.h - 10}
+                fill="hsl(216, 12%, 48%)"
+                fontSize="10"
+                fontFamily="IBM Plex Mono, monospace"
+              >
+                {historyPoints[0]?.isoUtc.slice(0, 10)} (Calm Regime Start)
+              </text>
+              <text
+                x={geom.w - geom.padR}
+                y={geom.h - 10}
+                textAnchor="end"
+                fill="hsl(216, 12%, 48%)"
+                fontSize="10"
+                fontFamily="IBM Plex Mono, monospace"
+              >
+                {historyPoints[historyPoints.length - 1]?.isoUtc.slice(0, 10)} (720h Mainnet Snapshot)
+              </text>
+            </>
           )}
-
-          <text
-            x={chartGeom.padL}
-            y={chartGeom.h - 8}
-            fill="hsl(216, 12%, 48%)"
-            fontSize="10"
-            fontFamily="IBM Plex Mono, monospace"
-          >
-            {mode === "mainnet30d"
-              ? points[0]?.isoUtc.slice(0, 10)
-              : "$0 Realized 7d Borrow Fee (0% APR)"}
-          </text>
-          <text
-            x={chartGeom.w - chartGeom.padR}
-            y={chartGeom.h - 8}
-            textAnchor="end"
-            fill="hsl(216, 12%, 48%)"
-            fontSize="10"
-            fontFamily="IBM Plex Mono, monospace"
-          >
-            {mode === "mainnet30d"
-              ? points[points.length - 1]?.isoUtc.slice(0, 10)
-              : `Cap Breach Tail ($${Math.round(contracts * rMaxUsd * 1.65)} Realized 7d Borrow Fee)`}
-          </text>
         </svg>
       </div>
     </section>

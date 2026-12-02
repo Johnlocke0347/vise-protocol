@@ -1,6 +1,6 @@
 # Vise Protocol — Build Status
 
-**Deadline:** 2026-12-05 21:00:00 UTC (target completion >= 3h early: 2026-12-05 18:00:00 UTC)
+**Deadline:** 2026-12-08 21:00:00 UTC (Judging window: Dec 9–15, 2026)
 
 ---
 
@@ -127,5 +127,21 @@
   - Final repository hygiene check (`git status` clean, zero secrets tracked, all Gates 0–6 pushed to `origin/main`): **PASS**
 - **Cuts:** None
 - **Unreconciled Items:** None
-- **Next Gate:** Complete — Ready for Founder Demo Recording & Submission (`88.93h` before deadline)
+- **Next Gate:** Complete — Ready for Founder Demo Recording & Submission (`88.93h` before Dec 5 target)
+
+---
+
+## Pre-Submission Hardening Pass (`PASS`)
+- **Pass Completed (`date -u`):** `2026-12-02T09:51:00Z` (`155.15h` before Dec 8 21:00 UTC deadline)
+- **Scope Guard:** `programs/vise` (`J7Kq9jGTqRTd5DhT7FRc4Gf49S3gNZjN5T9Kej4h1KoK`) and `programs/vise-custody-mirror` (`GnDJWi6zpfxQeDtp98Mr57UzuAvDtZDqUCVHK7Jia3H6`) untouched (`git diff programs/` empty).
+- **Items:**
+  - **Task 1 — Carry Regime & Jump-Curve Risk Panel (`app/src/components/SqueezePainChart.tsx`, `scripts/extract-jump-curves.ts`, `app/src/data/jump_rate_curves.json`):** Extracted exact mainnet `JumpRateState` parameters (`offsets 352..384`) from verified fixtures (`SOL Custody`: `10%` floor → `35%` @ `80%` kink → `150%` max; `USDC Custody`: `0%` floor → `8.5%` @ `90%` kink → `15%` max). Default view plots piecewise-linear curve with live utilization dot, target kink, Vise implied fixed strip APR, and Vise epoch cap ceiling; toggle switches to honest **30d Realized Carry (Calm Regime)** (`12.87%`–`14.46%` APR): **PASS**
+  - **Task 2 — 1-Click Devnet Test USDC Faucet (`app/src/app/api/faucet-usdc/route.ts`, `app/src/components/ViseTerminal.tsx`):** Server-side mint route validating recipient `PublicKey`, strict Devnet mint binding (`3L959FThiC1vprRJWdiwkSq4T95XzYibmB4qkiMctrno`), rate limiting (`1/60s` per wallet, `10/hr` per IP), Vercel `TEST_USDC_MINT_AUTHORITY_KEYPAIR` env var (local dev fallback strictly gated on `NODE_ENV !== "production"`), prominent **`Get 1,000 Test USDC (Devnet)`** button in Execution Ticket: **PASS**
+  - **Task 3 — Vercel & Production Hardening (`app/next.config.mjs`, `app/src/components/WalletRootProvider.tsx`, `app/src/app/api/telemetry/route.ts`, `app/src/app/api/rpc/devnet/route.ts`, `app/.env.example`):** `NEXT_PUBLIC_DEVNET_BURNER` defaults to `"false"` at build time; verified standard prod `next build` completely dead-code-eliminates `InjectedBrowserTestWalletAdapter` / `"Vise Browser Wallet"` from `app/.next/static/`; zero production filesystem reads outside `app/`; 10s server cache + `Cache-Control` on `/api/telemetry`: **PASS**
+  - **Task 4 — Judging-Window 14-Day Rollover Script (`scripts/roll-judging-markets.ts`, `pnpm roll:judging`):** Typechecked cleanly and verified `--dry-run` against live mainnet telemetry (`SOL` 14d `cap_bps=300` / `$3.00`, `USDC` 14d `cap_bps=200` / `$2.00`, 8 deep levels × 60 contracts, atomic update of both `devnet_markets.json` files). Existing verified Devnet markets left intact for Dec 6–7 rollover: **PASS**
+  - **Task 5 — Docs & Full Playwright Devnet E2E (`README.md`, `DEMO_SCRIPT.md`, `app/e2e/browser-mint-match.spec.ts`):** Zero `/home/antigravity` paths; deadline updated to **Dec 8, 2026 21:00 UTC** (judging Dec 9–15); Playwright Chromium E2E passed (`1 passed`, `0` console/page errors) verifying Jump-Rate Curve SVG + Calm Regime toggle + 1-Click Faucet via `TEST_USDC_MINT_AUTHORITY_KEYPAIR` + live Devnet Atomic Mint-Match + Solvency Panel (`sets: 11 -> 14`, `vault: 16.500000 -> 21.000000 USDC`, `ALL INVARIANTS EXACT`): **PASS**
+- **Verified Hardening E2E Devnet Tx Hashes (`finalized`, `err: null`):**
+  - **1-Click Devnet Test USDC Faucet (`/api/faucet-usdc`, `+1,000` Test USDC, `slot 528625019`):** `64CWUwxmr8zdqursEfV9LuaLqZJWZEeGVCjW3aYLwD3bvcU6Zen7AkNTcsA6V7U7Qn2xUH22Yw5F1PU4wHpF2Hnp`
+  - **Browser Wallet Atomic Mint-Match (3 contracts @ `$0.2818`, `slot 528625025`):** `35Bk8FoMkpYchzvBKnVWmNSd7483J7n4cr5CKJtj2XLByHHVoJV4k64azP2WaEFyptzF6kz3TNefT8nSoAkTEwaj`
+
 

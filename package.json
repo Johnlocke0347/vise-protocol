@@ -9,6 +9,7 @@
     "quoter": "tsx scripts/quoter.ts",
     "keeper": "tsx scripts/keeper.ts",
     "deploy:markets": "tsx scripts/deploy-devnet-markets.ts",
+    "roll:judging": "tsx scripts/roll-judging-markets.ts",
     "faucet": "tsx scripts/faucet-usdc.ts",
     "test": "ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts",
     "test:svm": "cargo test --manifest-path tests/svm/Cargo.toml",

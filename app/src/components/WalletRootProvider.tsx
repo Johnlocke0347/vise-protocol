@@ -130,7 +130,11 @@ export function WalletRootProvider({ children }: { children: React.ReactNode }) 
       new PhantomWalletAdapter(),
       new SolflareWalletAdapter(),
     ];
-    if (typeof window !== "undefined" && Array.isArray(window.__VISE_E2E_SECRET_KEY__)) {
+    if (
+      process.env.NEXT_PUBLIC_DEVNET_BURNER === "true" &&
+      typeof window !== "undefined" &&
+      Array.isArray(window.__VISE_E2E_SECRET_KEY__)
+    ) {
       list.unshift(new InjectedBrowserTestWalletAdapter(window.__VISE_E2E_SECRET_KEY__));
     }
     return list;

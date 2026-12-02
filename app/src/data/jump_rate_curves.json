@@ -1,0 +1,576 @@
+{
+  "generatedAtIso": "2026-12-02T09:38:34.471Z",
+  "source": "Verified mainnet Jupiter Perps Custody fixtures (PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu)",
+  "custodies": {
+    "sol": {
+      "key": "sol",
+      "scopeLabel": "SOL-collateral longs",
+      "custodyPubkey": "7xS2gz2bTp3fwCC7knJvUWTEU9Tycczu6VhJYKgi1wdz",
+      "fixtureSource": "data/fixtures/sol_custody_mainnet.bin",
+      "verifiedOffsets": {
+        "minRateBps": 352,
+        "maxRateBps": 360,
+        "targetRateBps": 368,
+        "targetUtilizationRate": 376
+      },
+      "jumpRateState": {
+        "minRateBps": 1000,
+        "targetRateBps": 3500,
+        "maxRateBps": 15000,
+        "targetUtilizationRateRaw": "800000000",
+        "targetUtilizationPct": 80,
+        "minAprPct": 10,
+        "targetAprPct": 35,
+        "maxAprPct": 150
+      },
+      "fixtureSnapshot": {
+        "utilizationPct": 9.8346,
+        "annualizedAprPct": 13.0796,
+        "hourlyBorrowPct": 0.001493,
+        "lastUpdate": 1796135311
+      },
+      "curvePoints": [
+        {
+          "utilizationPct": 0,
+          "annualizedAprPct": 9.9995,
+          "hourlyBorrowPct": 0.001141
+        },
+        {
+          "utilizationPct": 2,
+          "annualizedAprPct": 10.6294,
+          "hourlyBorrowPct": 0.001213
+        },
+        {
+          "utilizationPct": 4,
+          "annualizedAprPct": 11.2496,
+          "hourlyBorrowPct": 0.001284
+        },
+        {
+          "utilizationPct": 6,
+          "annualizedAprPct": 11.8794,
+          "hourlyBorrowPct": 0.001356
+        },
+        {
+          "utilizationPct": 8,
+          "annualizedAprPct": 12.4996,
+          "hourlyBorrowPct": 0.001427
+        },
+        {
+          "utilizationPct": 10,
+          "annualizedAprPct": 13.1295,
+          "hourlyBorrowPct": 0.001499
+        },
+        {
+          "utilizationPct": 12,
+          "annualizedAprPct": 13.7497,
+          "hourlyBorrowPct": 0.00157
+        },
+        {
+          "utilizationPct": 14,
+          "annualizedAprPct": 14.3795,
+          "hourlyBorrowPct": 0.001642
+        },
+        {
+          "utilizationPct": 16,
+          "annualizedAprPct": 14.9997,
+          "hourlyBorrowPct": 0.001712
+        },
+        {
+          "utilizationPct": 18,
+          "annualizedAprPct": 15.6296,
+          "hourlyBorrowPct": 0.001784
+        },
+        {
+          "utilizationPct": 20,
+          "annualizedAprPct": 16.2498,
+          "hourlyBorrowPct": 0.001855
+        },
+        {
+          "utilizationPct": 22,
+          "annualizedAprPct": 16.8796,
+          "hourlyBorrowPct": 0.001927
+        },
+        {
+          "utilizationPct": 24,
+          "annualizedAprPct": 17.4999,
+          "hourlyBorrowPct": 0.001998
+        },
+        {
+          "utilizationPct": 26,
+          "annualizedAprPct": 18.1297,
+          "hourlyBorrowPct": 0.00207
+        },
+        {
+          "utilizationPct": 28,
+          "annualizedAprPct": 18.7499,
+          "hourlyBorrowPct": 0.00214
+        },
+        {
+          "utilizationPct": 30,
+          "annualizedAprPct": 19.3797,
+          "hourlyBorrowPct": 0.002212
+        },
+        {
+          "utilizationPct": 32,
+          "annualizedAprPct": 20,
+          "hourlyBorrowPct": 0.002283
+        },
+        {
+          "utilizationPct": 34,
+          "annualizedAprPct": 20.6298,
+          "hourlyBorrowPct": 0.002355
+        },
+        {
+          "utilizationPct": 36,
+          "annualizedAprPct": 21.2491,
+          "hourlyBorrowPct": 0.002426
+        },
+        {
+          "utilizationPct": 38,
+          "annualizedAprPct": 21.8799,
+          "hourlyBorrowPct": 0.002498
+        },
+        {
+          "utilizationPct": 40,
+          "annualizedAprPct": 22.4992,
+          "hourlyBorrowPct": 0.002568
+        },
+        {
+          "utilizationPct": 42,
+          "annualizedAprPct": 23.1299,
+          "hourlyBorrowPct": 0.00264
+        },
+        {
+          "utilizationPct": 44,
+          "annualizedAprPct": 23.7492,
+          "hourlyBorrowPct": 0.002711
+        },
+        {
+          "utilizationPct": 46,
+          "annualizedAprPct": 24.38,
+          "hourlyBorrowPct": 0.002783
+        },
+        {
+          "utilizationPct": 48,
+          "annualizedAprPct": 24.9993,
+          "hourlyBorrowPct": 0.002854
+        },
+        {
+          "utilizationPct": 50,
+          "annualizedAprPct": 25.6291,
+          "hourlyBorrowPct": 0.002926
+        },
+        {
+          "utilizationPct": 52,
+          "annualizedAprPct": 26.2493,
+          "hourlyBorrowPct": 0.002997
+        },
+        {
+          "utilizationPct": 54,
+          "annualizedAprPct": 26.8792,
+          "hourlyBorrowPct": 0.003068
+        },
+        {
+          "utilizationPct": 56,
+          "annualizedAprPct": 27.4994,
+          "hourlyBorrowPct": 0.003139
+        },
+        {
+          "utilizationPct": 58,
+          "annualizedAprPct": 28.1292,
+          "hourlyBorrowPct": 0.003211
+        },
+        {
+          "utilizationPct": 60,
+          "annualizedAprPct": 28.7494,
+          "hourlyBorrowPct": 0.003282
+        },
+        {
+          "utilizationPct": 62,
+          "annualizedAprPct": 29.3793,
+          "hourlyBorrowPct": 0.003354
+        },
+        {
+          "utilizationPct": 64,
+          "annualizedAprPct": 29.9995,
+          "hourlyBorrowPct": 0.003425
+        },
+        {
+          "utilizationPct": 66,
+          "annualizedAprPct": 30.6293,
+          "hourlyBorrowPct": 0.003497
+        },
+        {
+          "utilizationPct": 68,
+          "annualizedAprPct": 31.2495,
+          "hourlyBorrowPct": 0.003567
+        },
+        {
+          "utilizationPct": 70,
+          "annualizedAprPct": 31.8794,
+          "hourlyBorrowPct": 0.003639
+        },
+        {
+          "utilizationPct": 72,
+          "annualizedAprPct": 32.4996,
+          "hourlyBorrowPct": 0.00371
+        },
+        {
+          "utilizationPct": 74,
+          "annualizedAprPct": 33.1294,
+          "hourlyBorrowPct": 0.003782
+        },
+        {
+          "utilizationPct": 76,
+          "annualizedAprPct": 33.7497,
+          "hourlyBorrowPct": 0.003853
+        },
+        {
+          "utilizationPct": 78,
+          "annualizedAprPct": 34.3795,
+          "hourlyBorrowPct": 0.003925
+        },
+        {
+          "utilizationPct": 80,
+          "annualizedAprPct": 34.9997,
+          "hourlyBorrowPct": 0.003995
+        },
+        {
+          "utilizationPct": 82,
+          "annualizedAprPct": 46.4998,
+          "hourlyBorrowPct": 0.005308
+        },
+        {
+          "utilizationPct": 84,
+          "annualizedAprPct": 58,
+          "hourlyBorrowPct": 0.006621
+        },
+        {
+          "utilizationPct": 86,
+          "annualizedAprPct": 69.4992,
+          "hourlyBorrowPct": 0.007934
+        },
+        {
+          "utilizationPct": 88,
+          "annualizedAprPct": 80.9993,
+          "hourlyBorrowPct": 0.009246
+        },
+        {
+          "utilizationPct": 90,
+          "annualizedAprPct": 92.4995,
+          "hourlyBorrowPct": 0.010559
+        },
+        {
+          "utilizationPct": 92,
+          "annualizedAprPct": 103.9996,
+          "hourlyBorrowPct": 0.011872
+        },
+        {
+          "utilizationPct": 94,
+          "annualizedAprPct": 115.4997,
+          "hourlyBorrowPct": 0.013185
+        },
+        {
+          "utilizationPct": 96,
+          "annualizedAprPct": 126.9999,
+          "hourlyBorrowPct": 0.014498
+        },
+        {
+          "utilizationPct": 98,
+          "annualizedAprPct": 138.5,
+          "hourlyBorrowPct": 0.01581
+        },
+        {
+          "utilizationPct": 100,
+          "annualizedAprPct": 149.9992,
+          "hourlyBorrowPct": 0.017123
+        }
+      ]
+    },
+    "usdc": {
+      "key": "usdc",
+      "scopeLabel": "USDC-collateral shorts",
+      "custodyPubkey": "G18jKKXQwBbrHeiK3C9MRXhkHsLHf7XgCSisykV46EZa",
+      "fixtureSource": "data/fixtures/usdc_custody_mainnet.bin",
+      "verifiedOffsets": {
+        "minRateBps": 352,
+        "maxRateBps": 360,
+        "targetRateBps": 368,
+        "targetUtilizationRate": 376
+      },
+      "jumpRateState": {
+        "minRateBps": 0,
+        "targetRateBps": 850,
+        "maxRateBps": 1500,
+        "targetUtilizationRateRaw": "900000000",
+        "targetUtilizationPct": 90,
+        "minAprPct": 0,
+        "targetAprPct": 8.5,
+        "maxAprPct": 15
+      },
+      "fixtureSnapshot": {
+        "utilizationPct": 58.9755,
+        "annualizedAprPct": 5.5696,
+        "hourlyBorrowPct": 0.000636,
+        "lastUpdate": 1796135316
+      },
+      "curvePoints": [
+        {
+          "utilizationPct": 0,
+          "annualizedAprPct": 0,
+          "hourlyBorrowPct": 0
+        },
+        {
+          "utilizationPct": 2,
+          "annualizedAprPct": 0.1892,
+          "hourlyBorrowPct": 0.000022
+        },
+        {
+          "utilizationPct": 4,
+          "annualizedAprPct": 0.3793,
+          "hourlyBorrowPct": 0.000043
+        },
+        {
+          "utilizationPct": 6,
+          "annualizedAprPct": 0.5694,
+          "hourlyBorrowPct": 0.000065
+        },
+        {
+          "utilizationPct": 8,
+          "annualizedAprPct": 0.7595,
+          "hourlyBorrowPct": 0.000087
+        },
+        {
+          "utilizationPct": 10,
+          "annualizedAprPct": 0.9496,
+          "hourlyBorrowPct": 0.000108
+        },
+        {
+          "utilizationPct": 12,
+          "annualizedAprPct": 1.1397,
+          "hourlyBorrowPct": 0.00013
+        },
+        {
+          "utilizationPct": 14,
+          "annualizedAprPct": 1.3298,
+          "hourlyBorrowPct": 0.000152
+        },
+        {
+          "utilizationPct": 16,
+          "annualizedAprPct": 1.5199,
+          "hourlyBorrowPct": 0.000173
+        },
+        {
+          "utilizationPct": 18,
+          "annualizedAprPct": 1.6994,
+          "hourlyBorrowPct": 0.000194
+        },
+        {
+          "utilizationPct": 20,
+          "annualizedAprPct": 1.8895,
+          "hourlyBorrowPct": 0.000216
+        },
+        {
+          "utilizationPct": 22,
+          "annualizedAprPct": 2.0796,
+          "hourlyBorrowPct": 0.000237
+        },
+        {
+          "utilizationPct": 24,
+          "annualizedAprPct": 2.2697,
+          "hourlyBorrowPct": 0.000259
+        },
+        {
+          "utilizationPct": 26,
+          "annualizedAprPct": 2.4598,
+          "hourlyBorrowPct": 0.000281
+        },
+        {
+          "utilizationPct": 28,
+          "annualizedAprPct": 2.6499,
+          "hourlyBorrowPct": 0.000302
+        },
+        {
+          "utilizationPct": 30,
+          "annualizedAprPct": 2.84,
+          "hourlyBorrowPct": 0.000324
+        },
+        {
+          "utilizationPct": 32,
+          "annualizedAprPct": 3.0292,
+          "hourlyBorrowPct": 0.000346
+        },
+        {
+          "utilizationPct": 34,
+          "annualizedAprPct": 3.2193,
+          "hourlyBorrowPct": 0.000367
+        },
+        {
+          "utilizationPct": 36,
+          "annualizedAprPct": 3.3998,
+          "hourlyBorrowPct": 0.000388
+        },
+        {
+          "utilizationPct": 38,
+          "annualizedAprPct": 3.5898,
+          "hourlyBorrowPct": 0.00041
+        },
+        {
+          "utilizationPct": 40,
+          "annualizedAprPct": 3.7799,
+          "hourlyBorrowPct": 0.000432
+        },
+        {
+          "utilizationPct": 42,
+          "annualizedAprPct": 3.9692,
+          "hourlyBorrowPct": 0.000453
+        },
+        {
+          "utilizationPct": 44,
+          "annualizedAprPct": 4.1592,
+          "hourlyBorrowPct": 0.000475
+        },
+        {
+          "utilizationPct": 46,
+          "annualizedAprPct": 4.3493,
+          "hourlyBorrowPct": 0.000496
+        },
+        {
+          "utilizationPct": 48,
+          "annualizedAprPct": 4.5394,
+          "hourlyBorrowPct": 0.000518
+        },
+        {
+          "utilizationPct": 50,
+          "annualizedAprPct": 4.7295,
+          "hourlyBorrowPct": 0.00054
+        },
+        {
+          "utilizationPct": 52,
+          "annualizedAprPct": 4.9196,
+          "hourlyBorrowPct": 0.000562
+        },
+        {
+          "utilizationPct": 54,
+          "annualizedAprPct": 5.0992,
+          "hourlyBorrowPct": 0.000582
+        },
+        {
+          "utilizationPct": 56,
+          "annualizedAprPct": 5.2893,
+          "hourlyBorrowPct": 0.000604
+        },
+        {
+          "utilizationPct": 58,
+          "annualizedAprPct": 5.4794,
+          "hourlyBorrowPct": 0.000625
+        },
+        {
+          "utilizationPct": 60,
+          "annualizedAprPct": 5.6695,
+          "hourlyBorrowPct": 0.000647
+        },
+        {
+          "utilizationPct": 62,
+          "annualizedAprPct": 5.8596,
+          "hourlyBorrowPct": 0.000669
+        },
+        {
+          "utilizationPct": 64,
+          "annualizedAprPct": 6.0497,
+          "hourlyBorrowPct": 0.000691
+        },
+        {
+          "utilizationPct": 66,
+          "annualizedAprPct": 6.2397,
+          "hourlyBorrowPct": 0.000712
+        },
+        {
+          "utilizationPct": 68,
+          "annualizedAprPct": 6.4298,
+          "hourlyBorrowPct": 0.000734
+        },
+        {
+          "utilizationPct": 70,
+          "annualizedAprPct": 6.6199,
+          "hourlyBorrowPct": 0.000756
+        },
+        {
+          "utilizationPct": 72,
+          "annualizedAprPct": 6.7995,
+          "hourlyBorrowPct": 0.000776
+        },
+        {
+          "utilizationPct": 74,
+          "annualizedAprPct": 6.9896,
+          "hourlyBorrowPct": 0.000798
+        },
+        {
+          "utilizationPct": 76,
+          "annualizedAprPct": 7.1797,
+          "hourlyBorrowPct": 0.00082
+        },
+        {
+          "utilizationPct": 78,
+          "annualizedAprPct": 7.3698,
+          "hourlyBorrowPct": 0.000841
+        },
+        {
+          "utilizationPct": 80,
+          "annualizedAprPct": 7.5599,
+          "hourlyBorrowPct": 0.000863
+        },
+        {
+          "utilizationPct": 82,
+          "annualizedAprPct": 7.75,
+          "hourlyBorrowPct": 0.000885
+        },
+        {
+          "utilizationPct": 84,
+          "annualizedAprPct": 7.9392,
+          "hourlyBorrowPct": 0.000906
+        },
+        {
+          "utilizationPct": 86,
+          "annualizedAprPct": 8.1293,
+          "hourlyBorrowPct": 0.000928
+        },
+        {
+          "utilizationPct": 88,
+          "annualizedAprPct": 8.3194,
+          "hourlyBorrowPct": 0.00095
+        },
+        {
+          "utilizationPct": 90,
+          "annualizedAprPct": 8.4998,
+          "hourlyBorrowPct": 0.00097
+        },
+        {
+          "utilizationPct": 92,
+          "annualizedAprPct": 9.7998,
+          "hourlyBorrowPct": 0.001119
+        },
+        {
+          "utilizationPct": 94,
+          "annualizedAprPct": 11.0998,
+          "hourlyBorrowPct": 0.001267
+        },
+        {
+          "utilizationPct": 96,
+          "annualizedAprPct": 12.3998,
+          "hourlyBorrowPct": 0.001415
+        },
+        {
+          "utilizationPct": 98,
+          "annualizedAprPct": 13.6998,
+          "hourlyBorrowPct": 0.001564
+        },
+        {
+          "utilizationPct": 100,
+          "annualizedAprPct": 14.9997,
+          "hourlyBorrowPct": 0.001712
+        }
+      ]
+    }
+  }
+}

@@ -1,10 +1,8 @@
+import * as fs from "fs";
 import * as path from "path";
-import * as dotenv from "dotenv";
 import { Connection, PublicKey } from "@solana/web3.js";
 import { NextResponse } from "next/server";
 import fallbackTelemetry from "@/data/live_telemetry.json";
-
-dotenv.config({ path: path.resolve(process.cwd(), "..", ".env") });
 
 export const dynamic = "force-dynamic";
 
@@ -14,12 +12,40 @@ const RATE_POWER = 1_000_000_000n;
 const BPS_POWER = 10_000n;
 const HOURS_IN_YEAR = 8760n;
 
+// 10-second in-memory server cache to protect RPC quotas during judging traffic
+const CACHE_TTL_MS = 10_000;
+let cachedTelemetry: { expiresAt: number; payload: any } | null = null;
+
 function divCeil(a: bigint, b: bigint): bigint {
   if (a === 0n) return 0n;
   return (a + b - 1n) / b;
 }
 
+function loadLocalDevEnvIfNeeded() {
+  if (process.env.NODE_ENV === "production") return;
+  if (process.env.MAINNET_RPC_URL || process.env.HELIUS_API_KEY) return;
+  try {
+    const parentEnv = path.resolve(process.cwd(), "..", ".env");
+    if (fs.existsSync(parentEnv)) {
+      const content = fs.readFileSync(parentEnv, "utf-8");
+      for (const line of content.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith("#")) continue;
+        const eq = trimmed.indexOf("=");
+        if (eq > 0) {
+          const k = trimmed.slice(0, eq).trim();
+          const v = trimmed.slice(eq + 1).trim();
+          if (!process.env[k]) process.env[k] = v;
+        }
+      }
+    }
+  } catch {
+    // Ignore missing parent .env in serverless builds
+  }
+}
+
 function getMainnetUrl(): string {
+  loadLocalDevEnvIfNeeded();
   if (process.env.MAINNET_RPC_URL?.trim()) {
     return process.env.MAINNET_RPC_URL.trim();
   }
@@ -52,7 +78,10 @@ function decodeCustody(scopeLabel: string, pubkey: string, buf: Buffer, nowSec: 
     const slope = targetUtil > 0n ? divCeil((targetBps - minBps) * utilRate, targetUtil) : 0n;
     yearlyRate = ((slope + minBps) * RATE_POWER) / BPS_POWER;
   } else {
-    const slope = divCeil((maxBps - targetBps) * (utilRate - targetUtil), RATE_POWER - targetUtil);
+    const slope = divCeil(
+      (maxBps - targetBps) * (utilRate - targetUtil),
+      RATE_POWER - targetUtil
+    );
     yearlyRate = ((slope + targetBps) * RATE_POWER) / BPS_POWER;
   }
   const hourlyRate = yearlyRate / HOURS_IN_YEAR;
@@ -77,22 +106,43 @@ function decodeCustody(scopeLabel: string, pubkey: string, buf: Buffer, nowSec: 
 }
 
 export async function GET() {
+  const headers = {
+    "Cache-Control": "public, s-maxage=10, stale-while-revalidate=20",
+  };
+
+  const nowMs = Date.now();
+  if (cachedTelemetry && nowMs < cachedTelemetry.expiresAt) {
+    return NextResponse.json(cachedTelemetry.payload, { headers });
+  }
+
   try {
     const conn = new Connection(getMainnetUrl(), "confirmed");
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = Math.floor(nowMs / 1000);
     const [solInfo, usdcInfo] = await conn.getMultipleAccountsInfo([SOL_CUSTODY, USDC_CUSTODY]);
     if (!solInfo?.data || !usdcInfo?.data) {
       throw new Error("Empty Custody response");
     }
-    return NextResponse.json({
+    const payload = {
       fetchedAtUnix: nowSec,
       live: true,
       custodies: {
-        sol: decodeCustody("SOL-collateral longs", SOL_CUSTODY.toBase58(), Buffer.from(solInfo.data), nowSec),
-        usdc: decodeCustody("USDC-collateral shorts", USDC_CUSTODY.toBase58(), Buffer.from(usdcInfo.data), nowSec),
+        sol: decodeCustody(
+          "SOL-collateral longs",
+          SOL_CUSTODY.toBase58(),
+          Buffer.from(solInfo.data),
+          nowSec
+        ),
+        usdc: decodeCustody(
+          "USDC-collateral shorts",
+          USDC_CUSTODY.toBase58(),
+          Buffer.from(usdcInfo.data),
+          nowSec
+        ),
       },
-    });
+    };
+    cachedTelemetry = { expiresAt: nowMs + CACHE_TTL_MS, payload };
+    return NextResponse.json(payload, { headers });
   } catch {
-    return NextResponse.json({ ...fallbackTelemetry, live: false });
+    return NextResponse.json({ ...fallbackTelemetry, live: false }, { headers });
   }
 }

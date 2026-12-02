@@ -34,11 +34,11 @@ function shortAddr(pk: string): string {
 }
 
 function explorerAccountUrl(pk: string): string {
-  return `https://explorer.solana.com/address/${pk}?cluster=devnet`;
+  return `https://solscan.io/account/${pk}?cluster=devnet`;
 }
 
 function explorerTxUrl(sig: string): string {
-  return `https://explorer.solana.com/tx/${sig}?cluster=devnet`;
+  return `https://solscan.io/tx/${sig}?cluster=devnet`;
 }
 
 function formatMicroUsdc(val: bigint | number, decimals = 6): string {
@@ -91,6 +91,7 @@ export function ViseTerminal() {
   const [telemetry, setTelemetry] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [faucetLoading, setFaucetLoading] = useState<boolean>(false);
   const [statusBanner, setStatusBanner] = useState<{
     kind: "ok" | "error";
     text: string;
@@ -176,26 +177,28 @@ export function ViseTerminal() {
 
   const handleFaucet = async () => {
     if (!publicKey) return;
-    setSubmitting(true);
+    setFaucetLoading(true);
     setStatusBanner(null);
     try {
-      const res = await fetch("/api/faucet", {
+      const res = await fetch("/api/faucet-usdc", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recipient: publicKey.toBase58(), amountUsdc: 1000 }),
+        body: JSON.stringify({ recipient: publicKey.toBase58() }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error ?? "Faucet request failed");
+      if (!res.ok) throw new Error(data?.error ?? "Devnet Test USDC faucet request failed");
       setStatusBanner({
         kind: "ok",
-        text: `Minted 1,000.00 Devnet Test USDC to ${shortAddr(publicKey.toBase58())}`,
+        text: `Minted ${(data.amountUi ?? 1000).toLocaleString()} Devnet Test USDC to ${shortAddr(
+          publicKey.toBase58()
+        )}`,
         txSig: data.signature,
       });
       await refreshAll();
     } catch (err: any) {
       setStatusBanner({ kind: "error", text: err?.message ?? "Faucet error" });
     } finally {
-      setSubmitting(false);
+      setFaucetLoading(false);
     }
   };
 
@@ -448,7 +451,7 @@ export function ViseTerminal() {
               target="_blank"
               rel="noreferrer"
             >
-              Explorer Tx: {shortAddr(statusBanner.txSig)} ↗
+              Solscan Devnet Tx: {shortAddr(statusBanner.txSig)} ↗
             </a>
           )}
         </div>
@@ -466,28 +469,15 @@ export function ViseTerminal() {
           </div>
 
           <div className="panel-body">
-            {/* Connected Wallet Balances + Devnet Test USDC Faucet */}
+            {/* Connected Wallet Balances + 1-Click Judge Devnet Test USDC Faucet */}
             <div className="summary-box">
               <div className="summary-row">
                 <span>Devnet Test USDC</span>
-                <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <strong id="wallet-usdc-balance">
-                    {connected && marketState
-                      ? formatMicroUsdc(marketState.userUsdcMicro, 2)
-                      : "0.00"}
-                  </strong>
-                  {connected && (
-                    <button
-                      id="btn-faucet-usdc"
-                      type="button"
-                      className="mini-btn"
-                      disabled={submitting}
-                      onClick={handleFaucet}
-                    >
-                      +1,000 Test USDC
-                    </button>
-                  )}
-                </span>
+                <strong id="wallet-usdc-balance" className="mono">
+                  {connected && marketState
+                    ? formatMicroUsdc(marketState.userUsdcMicro, 2)
+                    : "0.00"}
+                </strong>
               </div>
               <div className="summary-row">
                 <span>Token-2022 Strips (Long / Short)</span>
@@ -497,6 +487,28 @@ export function ViseTerminal() {
                     : "0 L / 0 S"}
                 </span>
               </div>
+              {connected && (
+                <button
+                  id="btn-faucet-usdc"
+                  type="button"
+                  className={
+                    marketState && marketState.userUsdcMicro === 0n
+                      ? "action-btn btn-short"
+                      : "mini-btn"
+                  }
+                  style={
+                    marketState && marketState.userUsdcMicro === 0n
+                      ? { marginTop: 4, padding: "7px 10px", fontSize: 12 }
+                      : { marginTop: 4, width: "100%", padding: "6px 10px", fontSize: 11.5 }
+                  }
+                  disabled={faucetLoading || submitting}
+                  onClick={handleFaucet}
+                >
+                  {faucetLoading
+                    ? "Minting 1,000 Test USDC on Devnet..."
+                    : "Get 1,000 Test USDC (Devnet)"}
+                </button>
+              )}
             </div>
 
             {/* Ticket Persona Mode Tabs */}
@@ -1148,11 +1160,23 @@ export function ViseTerminal() {
         </section>
       </main>
 
-      {/* Historical Cached Mainnet Squeeze Pain Chart */}
+      {/* Carry Regime & On-Chain Jupiter Jump-Rate Curve Risk Panel */}
       <SqueezePainChart
-        hedgedNotionalUsd={Math.max(100, (parsedQty || 100) * 100)}
+        custodyKind={selectedMarket === "usdcShorts7d" ? "usdc" : "sol"}
+        liveUtilizationPct={
+          selectedMarket === "usdcShorts7d"
+            ? usdcTel?.utilizationPct
+            : solTel?.utilizationPct
+        }
+        liveAprPct={
+          selectedMarket === "usdcShorts7d"
+            ? usdcTel?.annualizedBorrowAprPct
+            : solTel?.annualizedBorrowAprPct
+        }
         lockedLongPriceUsd={midLongUsd}
-        rMaxUsd={rMaxMicro / 1e6}
+        notionalUsd={notionalMicro / 1e6}
+        capBps={marketState?.capBps ?? manifestEntry.capBps}
+        epochDurationSecs={epochDurationSecs}
       />
     </div>
   );

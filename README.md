@@ -113,18 +113,33 @@ programs/
 scripts/
 ├── rpc.ts                        # Helius / public RPC resolver with exponential retry (never logs secrets)
 ├── telemetry.ts                  # Mainnet SOL/USDC Custody APR + utilization + devnet mirror sync
+├── extract-jump-curves.ts        # Extracts verified JumpRateState curves from mainnet Custody fixtures
 ├── quoter.ts                     # Transparent programmatic bootstrap quoter (Addendum A7)
 ├── keeper.ts                     # Permissionless expiry monitor reading SYSVAR_CLOCK_PUBKEY
 ├── deploy-devnet-markets.ts      # Deploys flagship + fast demo + USDC markets & verifies full drain
-└── faucet-usdc.ts                # Devnet 6-decimal test USDC mint helper
+├── roll-judging-markets.ts       # Rolls 14-day judging-window markets (pnpm roll:judging) with deep quotes
+└── faucet-usdc.ts                # Devnet 6-decimal test USDC mint CLI helper
 
-app/                              # Next.js 14 + React 18 + Solana Wallet Adapter institutional dark terminal
-└── e2e/browser-mint-match.spec.ts# Headless Chromium Playwright E2E executing real Devnet Mint-Match
+app/                              # Standalone Vercel-ready Next.js 14 + React 18 + Wallet Adapter terminal
+├── .env.example                  # Required Vercel / local environment variables template
+├── src/
+│   ├── app/api/
+│   │   ├── faucet-usdc/route.ts  # Rate-limited 1-click Devnet Test USDC faucet for Phantom/Solflare judges
+│   │   ├── telemetry/route.ts    # 10s server-cached live mainnet Jupiter Perps telemetry
+│   │   └── rpc/devnet/route.ts   # Server-side Devnet RPC proxy (keeps RPC keys off browser bundles)
+│   ├── components/
+│   │   ├── SqueezePainChart.tsx  # Two-view Carry Regime & Jump-Curve Risk panel (On-Chain Curve + 30d Calm)
+│   │   ├── ViseTerminal.tsx      # 3-module institutional dark terminal (Ticket + CLOB + Live Solvency Proof)
+│   │   └── WalletRootProvider.tsx# Phantom/Solflare/Wallet Standard (burner dead-code-eliminated in prod)
+│   └── data/jump_rate_curves.json# Exact piecewise-linear curves extracted from mainnet SOL & USDC fixtures
+└── e2e/browser-mint-match.spec.ts# Headless Chromium Playwright E2E (Jump Curve + Faucet + Mint-Match)
 ```
 
 - **Strict Cross-Platform Zero-Copy Layouts:** `RateMarket` (`432`B + `8`B = `440`B) and `OrderBook` (`4,424`B + `8`B = `4,432`B) enforce compile-time `size_of` / `align_of` assertions, store `u128` accumulators as explicit `[u8; 16]` LE arrays, and use raw `u8` flags with explicit padding.
 - **Strict SPL Token vs Token-2022 Segregation:** Collateral (`settlement_vault`, `usdc_escrow_vault`) is strictly standard SPL Token (`Tokenkeg...`), while strip mints (`long_mint`, `short_mint`) and strip escrows (`long_escrow_vault`, `short_escrow_vault`) are strictly zero-decimal Token-2022 (`TokenzQd...`).
 - **Strict Adapter Isolation:** `adapter_version = 1` enforces `custody.owner == PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu` (mainnet Jupiter Perps); `adapter_version = 2` enforces `custody.owner == GnDJWi6zpfxQeDtp98Mr57UzuAvDtZDqUCVHK7Jia3H6` (isolated devnet byte-mirror). Mainnet markets can never read devnet mirror accounts.
+- **Carry Regime & Jump-Curve Risk Panel:** Defaults to the exact on-chain Jupiter `JumpRateState` piecewise-linear curve extracted from mainnet fixtures (**SOL Custody:** `10%` floor → `35%` at `80%` kink → `150%` max; **USDC Custody:** `0%` floor → `8.5%` at `90%` kink → `15%` max), plotting live utilization, target kink, Vise fixed strip APR, and Vise epoch cap ceiling — alongside an honest **30d Realized Carry (Calm Regime)** toggle (`12.87%`–`14.46%` APR) showing why Rate Long protection is inexpensive to lock in before utilization crosses the kink.
+- **1-Click Devnet Test USDC Faucet for Judges:** Judges connecting Phantom or Solflare on Devnet can click **`Get 1,000 Test USDC (Devnet)`** directly in the Execution Ticket. `/api/faucet-usdc` validates the recipient `PublicKey`, enforces rate limits (`1/60s` per wallet, `10/hr` per IP) and strict Devnet mint binding (`3L959FThiC1vprRJWdiwkSq4T95XzYibmB4qkiMctrno`), creates the recipient ATA if missing, and mints `1,000` Test USDC server-side using `TEST_USDC_MINT_AUTHORITY_KEYPAIR` without ever exposing any keypair to the browser.
 
 ---
 
@@ -165,16 +180,31 @@ cargo test -- --nocapture
 # 3. Run full compiled-SBF LiteSVM lifecycle, adversarial, CU benchmark & 1,000-sequence fuzz
 pnpm test:svm -- --nocapture
 
-# 4. Build Next.js frontend and run Playwright Devnet E2E
+# 4. Standard production Next.js build (burner wallet strictly dead-code-eliminated)
 pnpm --filter vise-app build
-pnpm --filter vise-app test:e2e
+
+# 5. Playwright Chromium Devnet E2E (Jump-Rate Curve + 1-Click Faucet + Atomic Mint-Match)
+NEXT_PUBLIC_DEVNET_BURNER=true pnpm --filter vise-app build
+TEST_USDC_MINT_AUTHORITY_KEYPAIR="$(cat keypairs/deployer.json)" pnpm --filter vise-app test:e2e
 ```
+
+### Vercel Deployment & Judging-Window Rollover (Submission: Dec 8, 2026 21:00 UTC · Judging: Dec 9–15, 2026)
+
+`app/` is self-contained with zero workspace package dependencies and zero production filesystem reads outside `app/`:
+
+1. **Import `Johnlocke0347/vise-protocol` in Vercel** and set **Root Directory** to `app` (Next.js preset auto-detected; `pnpm install && pnpm build`).
+2. **Set Server-Side Environment Variables in Vercel** (see [`app/.env.example`](app/.env.example)):
+   - `MAINNET_RPC_URL` — Mainnet Solana RPC URL (Helius recommended; falls back to `api.mainnet-beta.solana.com`)
+   - `DEVNET_RPC_URL` — Devnet Solana RPC URL (Helius recommended; falls back to `api.devnet.solana.com`)
+   - `TEST_USDC_MINT_AUTHORITY_KEYPAIR` — Devnet Test USDC mint authority keypair JSON byte array or base58 string (powers `/api/faucet-usdc` for judges; **never** prefix with `NEXT_PUBLIC_`)
+   - Leave `NEXT_PUBLIC_DEVNET_BURNER` **unset** in production so the Playwright burner adapter is dead-code-eliminated from all client bundles.
+3. **Roll Fresh 14-Day Markets Before Judging (Dec 6–7):** Run `pnpm roll:judging --dry-run` to preview, then `pnpm roll:judging` to deploy fresh 14-day `SOL-collateral longs` (`cap_bps=300`, `R_max=$3.00`) and `USDC-collateral shorts` (`cap_bps=200`, `R_max=$2.00`) markets with deep 8-level bootstrap quotes covering the entire **Dec 9–15, 2026** judging window, atomically updating `data/devnet_markets.json` and `app/src/data/devnet_markets.json` before pushing to trigger a Vercel redeploy.
 
 ---
 
 ## 6. Live Solana Devnet Deployments & Verified Tx Hashes
 
-All 24/24 Devnet transactions below are verified `finalized` with `err: null` on Solana Devnet (`data/devnet_markets.json`):
+All Devnet transactions below are verified `finalized` with `err: null` on Solana Devnet (`data/devnet_markets.json`):
 
 ### Deployed Programs & Shared Infrastructure
 | Component | Devnet Address | Solscan Devnet Link |
@@ -197,7 +227,9 @@ All 24/24 Devnet transactions below are verified `finalized` with `err: null` on
 ### Key Verified Devnet Transaction Signatures (`err: null`)
 - **`vise` CLOB Upgrade Deploy:** [`2Bjp5q4e...wQssWi` ↗](https://solscan.io/tx/2Bjp5q4ez7afgPaduywhZVRWQUf2tX9oZ8GEKW7G6mFzsjJNWTGRRUcaxNMLDdLSsJgikgjCRguMKwqNmewQssWi?cluster=devnet)
 - **`vise_custody_mirror` Deploy:** [`3TBXBgAU...XKNRu` ↗](https://solscan.io/tx/3TBXBgAUhjWPgjK4HjjzGBuGwJkamKpTRmivFoZXjmGBerenSEKY6bgfCt17BKWpYobsJWwNSRiqdQLL2xmXKNRu?cluster=devnet)
-- **Browser Wallet Atomic Mint-Match (Playwright E2E, Flagship 7d, 3 contracts):** [`2wraVBRU...9Ai29` ↗](https://solscan.io/tx/2wraVBRUhnp6dMHSprrWH4k2XN9NZpqFzHRhWKiVhaAvtfMsezSRBbLAEXMm7X8xz6nbdK8YPptQUfy3Wzx9Ai29?cluster=devnet)
+- **Browser 1-Click Devnet Test USDC Faucet (`/api/faucet-usdc`, +1,000 Test USDC):** [`64CWUwxm...pF2Hnp` ↗](https://solscan.io/tx/64CWUwxmr8zdqursEfV9LuaLqZJWZEeGVCjW3aYLwD3bvcU6Zen7AkNTcsA6V7U7Qn2xUH22Yw5F1PU4wHpF2Hnp?cluster=devnet)
+- **Browser Wallet Atomic Mint-Match (Hardened Playwright E2E, Flagship 7d, 3 contracts):** [`35Bk8FoM...kTEwaj` ↗](https://solscan.io/tx/35Bk8FoMkpYchzvBKnVWmNSd7483J7n4cr5CKJtj2XLByHHVoJV4k64azP2WaEFyptzF6kz3TNefT8nSoAkTEwaj?cluster=devnet)
+- **Browser Wallet Atomic Mint-Match (Gate 5 E2E, Flagship 7d, 3 contracts):** [`2wraVBRU...9Ai29` ↗](https://solscan.io/tx/2wraVBRUhnp6dMHSprrWH4k2XN9NZpqFzHRhWKiVhaAvtfMsezSRBbLAEXMm7X8xz6nbdK8YPptQUfy3Wzx9Ai29?cluster=devnet)
 - **Script Atomic Mint-Match (Flagship 7d, 5 contracts):** [`zLHZzjtY...Fmh5F6` ↗](https://solscan.io/tx/zLHZzjtYZTAoCDKxbaPcXYjCFL41qCeE79xf4YYSiaMHCXgrrsRVMk1yrQP4tTxucthB7JPxfhSsMPPtdFmh5F6?cluster=devnet)
 - **Script Secondary Fill (Flagship 7d, 2 contracts):** [`3bYCMbx2...2h5fk` ↗](https://solscan.io/tx/3bYCMbx2fMURhjEbDx1gJV2YAng4NYPUNSppLYSsxkPbTNdY2ASe4bPGbz5nHJJkXNcsuMMFFsu8n2uisdQ2h5fk?cluster=devnet)
 - **Fast Demo Atomic Mint-Match (10 contracts):** [`2DGRnsnp...FmA9sj` ↗](https://solscan.io/tx/2DGRnsnp46qEk64bPpRRAkuPrTWdSYSTKBvf8NkVLJ7fG6PcQdqkSoB88rmuMZcPMUVMTg2RiYnH4KJ2C1FmA9sj?cluster=devnet)

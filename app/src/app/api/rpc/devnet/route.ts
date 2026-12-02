@@ -1,10 +1,34 @@
+import * as fs from "fs";
 import * as path from "path";
-import * as dotenv from "dotenv";
 import { NextRequest, NextResponse } from "next/server";
 
-dotenv.config({ path: path.resolve(process.cwd(), "..", ".env") });
+export const dynamic = "force-dynamic";
+
+function loadLocalDevEnvIfNeeded() {
+  if (process.env.NODE_ENV === "production") return;
+  if (process.env.DEVNET_RPC_URL || process.env.HELIUS_API_KEY) return;
+  try {
+    const parentEnv = path.resolve(process.cwd(), "..", ".env");
+    if (fs.existsSync(parentEnv)) {
+      const content = fs.readFileSync(parentEnv, "utf-8");
+      for (const line of content.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith("#")) continue;
+        const eq = trimmed.indexOf("=");
+        if (eq > 0) {
+          const k = trimmed.slice(0, eq).trim();
+          const v = trimmed.slice(eq + 1).trim();
+          if (!process.env[k]) process.env[k] = v;
+        }
+      }
+    }
+  } catch {
+    // Ignore missing parent .env in serverless builds
+  }
+}
 
 function getDevnetUpstreamUrl(): string {
+  loadLocalDevEnvIfNeeded();
   if (process.env.DEVNET_RPC_URL?.trim()) {
     return process.env.DEVNET_RPC_URL.trim();
   }
@@ -30,7 +54,11 @@ export async function POST(req: NextRequest) {
     });
   } catch (err: any) {
     return NextResponse.json(
-      { jsonrpc: "2.0", error: { code: -32603, message: err?.message ?? "RPC proxy error" }, id: null },
+      {
+        jsonrpc: "2.0",
+        error: { code: -32603, message: err?.message ?? "RPC proxy error" },
+        id: null,
+      },
       { status: 502 }
     );
   }
