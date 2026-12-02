@@ -159,5 +159,21 @@
   - **1-Click Devnet Faucet (`0.00 -> 1,000.00` Test USDC):** `4eEms75T5Nj8msegiWfRU7Wry1R295nr8xqdt1Nta9s6GK7j8MgwR4vY7v3ZjjNSf2cF8uj9yPA6oArFWUFcXwj8`
   - **Browser Atomic Mint-Match (3 contracts, `sets: 14 -> 17`, `vault: 21.000000 -> 25.500000 USDC`):** `2G8oNk4xerk4VAn3jrwRK4NHbT6R3Xy5KuLkMfSNbXntaukTZkk8rgo8wQT34Pq8CDvxawfFzhP8yqmzFX6fDBHS`
 
+---
+
+## Mint-Authority Rotation & SOL-Drip Hardening Pass (`PASS`)
+- **Pass Completed (`date -u`):** `2026-12-02T13:38:30Z` (`151.36h` before Dec 8 21:00 UTC deadline)
+- **Scope Guard:** `programs/`, program upgrade authorities, and mainnet reconciliation untouched; `keypairs/` gitignored and untracked.
+- **Items:**
+  - **Steps A–C — Dedicated `faucet-authority.json` Rotation:** Generated gitignored `keypairs/faucet-authority.json` (`6X9V9B2W6h8k5KT6DkvKdrerufs9mwPLZi8X7KiJNaNg`), funded with `3` Devnet SOL from `deployer` (tx `4oGcReJu...DSS5MgnV`), topped up `keeper` `+1.55` SOL from `deployer` after public `solana airdrop` rate-limited (tx `Mnti2qhP...c5Y3j9nY`; `deployer = 2.262 SOL`, `keeper = 2.045 SOL`), transferred SPL mint authority of `3L959FThiC1vprRJWdiwkSq4T95XzYibmB4qkiMctrno` via `spl-token authorize` (tx `348ZG9eP...fUnx86i`), verified via `spl-token display`: **PASS**
+  - **Steps 1–2 — Same-Tx `0.025` SOL Gas Drip & 0-SOL UI Hint:** Added conditional `SystemProgram.transfer` (`0.025` SOL for `<0.01`-SOL wallets when `FAUCET_SOL_DRIP_ENABLED !== "false"` and authority `>= 0.5` SOL, gracefully skipping with clear fallback notice when `<0.5` SOL or disabled) in `app/src/app/api/faucet-usdc/route.ts`; updated `ViseTerminal.tsx` to inform 0-SOL wallets about the drip and link `https://faucet.solana.com` when unavailable: **PASS**
+  - **Step 3 — Live 0-SOL / 0-USDC Fresh-Wallet E2E (Real `faucet-authority.json`):** Brand-new wallet with `0` lamports and `0` Test USDC clicked faucet once → received `0.025 SOL + 1,000 Test USDC` in 1 tx (`34cLd4Qw...aeTBH7`), verified stateless `>= 1,000` guard (`HTTP 400`), and executed live Devnet Atomic Mint-Match (`4jWFpiwW...ck1Dax1i`, `sets: 17 -> 20`, `vault: 25.500000 -> 30.000000 USDC`, `ALL INVARIANTS EXACT`, `0` console errors); Test 2 verified `STALE DATA` badge + SOL-drip unavailable `https://faucet.solana.com` link (`2 passed`): **PASS**
+  - **Step 4 — README Worked Example & `roll:judging` Table Output:** Clarified per-strip (`$100`) vs 100-strip (`$10,000` position) payout columns in `README.md` Section 2 (`0.20% × $10,000 = $20.00 = 100 × $0.20`), aligned deadline/PDAs/counts across `README.md`/`STATUS.md`/`DEMO_SCRIPT.md`, and updated `scripts/roll-judging-markets.ts` to print paste-ready Section 6 market-table rows: **PASS**
+- **Verified Devnet Tx Hashes (Real `faucet-authority`):**
+  - **Mint Authority Rotation (`spl-token authorize`):** `348ZG9eP3iK1No8iszxsLWyVXbciAqsYyChkzrmnmWjC53W83NE1r4sRsR6w95SrvFPNQT4vwRQWvKwfXfUnx86i`
+  - **Fresh 0-SOL / 0-USDC Faucet (`+1,000` Test USDC + `0.025` SOL Drip):** `34cLd4QwwLZCgqz583RiHMMBoRCeCUgUvRFifdNZ2T71oF1Ndm2sC3AQ7jV2jAGGt9mHhSEJEQEVCpBPRhaeTBH7`
+  - **Fresh-Wallet Atomic Mint-Match (`3` contracts):** `4jWFpiwWY4fEZXrzVzCm4tdSPxouhSa4PwhSCLA5vvpSUD4gQhH8Xgf8sj9ocXQbwj7GaGwriCrGG5buck1Dax1i`
+
+
 
 

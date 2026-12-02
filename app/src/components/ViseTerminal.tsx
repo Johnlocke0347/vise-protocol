@@ -106,6 +106,7 @@ export function ViseTerminal() {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [faucetLoading, setFaucetLoading] = useState<boolean>(false);
   const [walletClusterWarning, setWalletClusterWarning] = useState<boolean>(false);
+  const [solDripUnavailableMsg, setSolDripUnavailableMsg] = useState<string | null>(null);
   const [statusBanner, setStatusBanner] = useState<{
     kind: "ok" | "error";
     text: string;
@@ -209,9 +210,28 @@ export function ViseTerminal() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error ?? "Devnet Test USDC faucet request failed");
+
+      const solDrippedUi = Number(data.solDrippedUi ?? 0);
+      const dripStatus = String(data.solDripStatus ?? "");
+      if (dripStatus === "skipped_low_authority_balance" || dripStatus === "disabled") {
+        setSolDripUnavailableMsg(
+          data.solDripNote ??
+            "Devnet SOL gas drip is currently unavailable. Get Devnet SOL at https://faucet.solana.com."
+        );
+      } else {
+        setSolDripUnavailableMsg(null);
+      }
+
+      const solSuffix =
+        solDrippedUi > 0
+          ? ` + ${solDrippedUi} Devnet SOL`
+          : dripStatus === "skipped_low_authority_balance" || dripStatus === "disabled"
+          ? " (SOL drip unavailable — get Devnet SOL at faucet.solana.com)"
+          : "";
+
       setStatusBanner({
         kind: "ok",
-        text: `Minted ${(data.amountUi ?? 1000).toLocaleString()} Devnet Test USDC to ${shortAddr(
+        text: `Minted ${(data.amountUi ?? 1000).toLocaleString()} Devnet Test USDC${solSuffix} to ${shortAddr(
           publicKey.toBase58()
         )}`,
         txSig: data.signature,
@@ -564,31 +584,53 @@ export function ViseTerminal() {
                     : "Get 1,000 Test USDC (Devnet)"}
                 </button>
               )}
-              {connected && ((marketState && marketState.userSolLamports === 0) || walletClusterWarning) && (
-                <div
-                  id="devnet-cluster-hint"
-                  className="disclosure-note"
-                  style={{
-                    marginTop: 6,
-                    borderColor: "rgba(245, 158, 11, 0.45)",
-                    background: "rgba(245, 158, 11, 0.08)",
-                    color: "#fcd34d",
-                    fontSize: 11,
-                  }}
-                >
-                  <strong>Devnet Required (0 Devnet SOL detected):</strong> Switch Phantom to Devnet
-                  (Settings &gt; Developer Settings &gt; Testnet Mode) and grab Devnet SOL from{" "}
-                  <a
-                    href="https://faucet.solana.com"
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{ color: "#fde68a", textDecoration: "underline" }}
+              {connected &&
+                ((marketState && marketState.userSolLamports === 0) ||
+                  walletClusterWarning ||
+                  Boolean(solDripUnavailableMsg)) && (
+                  <div
+                    id="devnet-cluster-hint"
+                    className="disclosure-note"
+                    style={{
+                      marginTop: 6,
+                      borderColor: "rgba(245, 158, 11, 0.45)",
+                      background: "rgba(245, 158, 11, 0.08)",
+                      color: "#fcd34d",
+                      fontSize: 11,
+                    }}
                   >
-                    faucet.solana.com
-                  </a>
-                  .
-                </div>
-              )}
+                    {solDripUnavailableMsg ? (
+                      <>
+                        <strong>Devnet SOL Drip Unavailable:</strong> {solDripUnavailableMsg}{" "}
+                        <a
+                          href="https://faucet.solana.com"
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ color: "#fde68a", textDecoration: "underline" }}
+                        >
+                          https://faucet.solana.com
+                        </a>
+                      </>
+                    ) : (
+                      <>
+                        <strong>0 Devnet SOL detected:</strong> Clicking{" "}
+                        <span className="mono">Get 1,000 Test USDC (Devnet)</span> also sends{" "}
+                        <strong>0.025 Devnet SOL</strong> for tx fees &amp; ATA rent. Switch Phantom
+                        to Devnet (Settings &gt; Developer Settings &gt; Testnet Mode); if the SOL
+                        drip is unavailable, grab Devnet SOL at{" "}
+                        <a
+                          href="https://faucet.solana.com"
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ color: "#fde68a", textDecoration: "underline" }}
+                        >
+                          faucet.solana.com
+                        </a>
+                        .
+                      </>
+                    )}
+                  </div>
+                )}
             </div>
 
             {/* Ticket Persona Mode Tabs */}

@@ -184,6 +184,30 @@ async function postDeepMultiLevelBootstrapQuotes(
   return { txSignatures, levelsCount: orders.length, midLongMicroUsdc: midLong };
 }
 
+function shortPubkey(pk: string): string {
+  return `${pk.slice(0, 4)}...${pk.slice(-4)}`;
+}
+
+function formatReadmeMarketTable(manifest: any): string {
+  const sol = manifest.markets.flagshipSol7d;
+  const demo = manifest.markets.fastDemoSol;
+  const usdc = manifest.markets.usdcShorts7d;
+  const row = (label: string, scope: string, m: any) =>
+    `| **${label}** | ${scope} | [\`${shortPubkey(m.market)}\` ↗](https://solscan.io/account/${m.market}?cluster=devnet) | [\`${shortPubkey(m.orderBook)}\` ↗](https://solscan.io/account/${m.orderBook}?cluster=devnet) | \`${m.capBps} bps\` / \`$${(m.rMaxMicroUsdc / 1e6).toFixed(2)}\` |`;
+
+  return [
+    "| Market | Accumulator Scope | RateMarket PDA | OrderBook PDA | Cap / `R_max` |",
+    "| --- | --- | --- | --- | --- |",
+    row("Flagship 14-Day `SOL-collateral longs`", "SOL Custody `cumulativeInterestRate`", sol),
+    row("40s Fast Demo `SOL-collateral longs` (Settled & Drained to `0`)", "SOL Custody `cumulativeInterestRate`", demo),
+    row(
+      "14-Day `USDC-collateral shorts` *(ahead-of-schedule A8)*",
+      "USDC Custody `cumulativeInterestRate` (USDC-collateral shorts only)",
+      usdc
+    ),
+  ].join("\n");
+}
+
 function writeJsonAtomic(filePath: string, payload: unknown) {
   const tmpPath = `${filePath}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2) + "\n");
@@ -225,6 +249,28 @@ async function main() {
       "  2. USDC-collateral shorts (14-day): notional=$100, cap_bps=60, r_max=$0.60 (~15.64% APR cap vs 15.0% mainnet USDC curve max), 8 deep levels x 60 contracts"
     );
     console.log(`  3. Would atomically update:\n     - ${rootManifestPath}\n     - ${appManifestPath}`);
+    console.log(
+      "\nREADME.md Market Table format (live run prints final deployed PDAs ready to paste into Section 6):"
+    );
+    console.log(
+      formatReadmeMarketTable({
+        markets: {
+          flagshipSol7d: {
+            market: "<NEW_SOL_14D_MARKET_PDA>",
+            orderBook: "<NEW_SOL_14D_ORDERBOOK_PDA>",
+            capBps: 300,
+            rMaxMicroUsdc: 3_000_000,
+          },
+          fastDemoSol: existingManifest.markets.fastDemoSol,
+          usdcShorts7d: {
+            market: "<NEW_USDC_14D_MARKET_PDA>",
+            orderBook: "<NEW_USDC_14D_ORDERBOOK_PDA>",
+            capBps: 60,
+            rMaxMicroUsdc: 600_000,
+          },
+        },
+      })
+    );
     return;
   }
 
@@ -377,6 +423,8 @@ async function main() {
   console.log(
     `=== ROLLOVER COMPLETE: Atomically updated data/devnet_markets.json & app/src/data/devnet_markets.json ===`
   );
+  console.log("\n=== PASTE INTO README.md (Section 6 — Deployed Devnet Markets) ===");
+  console.log(formatReadmeMarketTable(updatedManifest));
 }
 
 if (require.main === module) {

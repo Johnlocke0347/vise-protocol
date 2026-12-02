@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { Connection, Keypair, PublicKey, Transaction } from "@solana/web3.js";
+import { Connection, Keypair, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
 import {
   TOKEN_PROGRAM_ID,
   createAssociatedTokenAccountIdempotentInstruction,
@@ -17,6 +17,11 @@ const ALLOWED_DEVNET_USDC_MINT = "3L959FThiC1vprRJWdiwkSq4T95XzYibmB4qkiMctrno";
 const MAINNET_GENESIS_HASH = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
 const FAUCET_AMOUNT_UI = 1_000;
 const FAUCET_AMOUNT_RAW = BigInt(FAUCET_AMOUNT_UI) * 1_000_000n;
+
+// Conditional Devnet SOL gas drip for fresh 0-SOL wallets
+const SOL_DRIP_THRESHOLD_LAMPORTS = 10_000_000; // 0.01 SOL
+const SOL_DRIP_AMOUNT_LAMPORTS = 25_000_000; // 0.025 SOL (covers full Atomic Mint-Match + Token-2022 ATA rent)
+const AUTHORITY_MIN_RESERVE_LAMPORTS = 500_000_000; // 0.5 SOL minimum authority reserve
 
 // Per-instance in-memory rate limits (complemented by stateless on-chain >= 1,000 balance guard)
 const WALLET_COOLDOWN_MS = 60_000; // 1 request per wallet / 60s
@@ -247,7 +252,47 @@ export async function POST(req: NextRequest) {
 
     const mintAuthority = loadMintAuthorityKeypair();
 
-    const tx = new Transaction().add(
+    // Conditional same-tx 0.025 Devnet SOL gas drip for fresh wallets (< 0.01 SOL)
+    const solDripEnabled = process.env.FAUCET_SOL_DRIP_ENABLED !== "false";
+    const [recipientLamports, authorityLamports] = await Promise.all([
+      conn.getBalance(recipientPk, "confirmed"),
+      conn.getBalance(mintAuthority.publicKey, "confirmed"),
+    ]);
+
+    let solDrippedLamports = 0;
+    let solDripStatus:
+      | "dripped"
+      | "not_needed"
+      | "disabled"
+      | "skipped_low_authority_balance" = "not_needed";
+    let solDripNote: string | null = null;
+
+    const tx = new Transaction();
+
+    if (recipientLamports < SOL_DRIP_THRESHOLD_LAMPORTS) {
+      if (!solDripEnabled) {
+        solDripStatus = "disabled";
+        solDripNote =
+          "Devnet SOL gas drip is disabled on this deployment; minted Test USDC only. Get Devnet SOL at https://faucet.solana.com.";
+      } else if (authorityLamports < AUTHORITY_MIN_RESERVE_LAMPORTS) {
+        solDripStatus = "skipped_low_authority_balance";
+        solDripNote =
+          "Devnet SOL gas drip skipped (faucet authority below 0.5 SOL reserve); minted Test USDC only. Get Devnet SOL at https://faucet.solana.com.";
+      } else {
+        tx.add(
+          SystemProgram.transfer({
+            fromPubkey: mintAuthority.publicKey,
+            toPubkey: recipientPk,
+            lamports: SOL_DRIP_AMOUNT_LAMPORTS,
+          })
+        );
+        solDrippedLamports = SOL_DRIP_AMOUNT_LAMPORTS;
+        solDripStatus = "dripped";
+        solDripNote = "Included 0.025 Devnet SOL gas drip in the same transaction.";
+      }
+    }
+
+    tx.add(
       createAssociatedTokenAccountIdempotentInstruction(
         mintAuthority.publicKey,
         recipientAta,
@@ -285,6 +330,10 @@ export async function POST(req: NextRequest) {
       signature,
       amountUi: FAUCET_AMOUNT_UI,
       usdcMint: ALLOWED_DEVNET_USDC_MINT,
+      solDrippedLamports,
+      solDrippedUi: solDrippedLamports / 1e9,
+      solDripStatus,
+      solDripNote,
       explorerUrl: `https://solscan.io/tx/${signature}?cluster=devnet`,
     });
   } catch (err: any) {
