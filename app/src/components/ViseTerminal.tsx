@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import devnetManifest from "@/data/devnet_markets.json";
@@ -115,15 +115,27 @@ export function ViseTerminal() {
 
   const manifestEntry = (devnetManifest.markets as any)[selectedMarket];
   const quoterWallet = devnetManifest.wallets.quoter;
+  const refreshSeqRef = useRef(0);
 
   const refreshAll = useCallback(async () => {
+    const reqSeq = ++refreshSeqRef.current;
     try {
       const [liveState, telRes] = await Promise.all([
         fetchLiveMarketState(
           connection,
           manifestEntry.market,
           quoterWallet,
-          publicKey
+          publicKey,
+          {
+            orderBook: manifestEntry.orderBook,
+            usdcMint: devnetManifest.collateral.usdcMint,
+            settlementVault: manifestEntry.settlementVault,
+            longMint: manifestEntry.longMint,
+            shortMint: manifestEntry.shortMint,
+            usdcEscrowVault: manifestEntry.usdcEscrowVault,
+            longEscrowVault: manifestEntry.longEscrowVault,
+            shortEscrowVault: manifestEntry.shortEscrowVault,
+          }
         ),
         fetch("/api/telemetry", { cache: "no-store" })
           .then(async (r) => {
@@ -137,19 +149,22 @@ export function ViseTerminal() {
             staleReason: "Telemetry endpoint unreachable — displaying cached Custody snapshot",
           })),
       ]);
+      if (reqSeq !== refreshSeqRef.current) return;
       setMarketState(liveState);
       if (telRes) setTelemetry(telRes);
     } catch (err: any) {
       console.error("Failed to fetch live market state:", err);
     } finally {
-      setLoading(false);
+      if (reqSeq === refreshSeqRef.current) {
+        setLoading(false);
+      }
     }
-  }, [connection, manifestEntry.market, quoterWallet, publicKey]);
+  }, [connection, manifestEntry, quoterWallet, publicKey]);
 
   useEffect(() => {
     setLoading(true);
     refreshAll();
-    const timer = setInterval(refreshAll, 8_000);
+    const timer = setInterval(refreshAll, 10_000);
     return () => clearInterval(timer);
   }, [refreshAll]);
 

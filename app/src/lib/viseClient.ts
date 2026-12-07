@@ -1,5 +1,6 @@
 import * as anchor from "@coral-xyz/anchor";
 import {
+  AccountInfo,
   Connection,
   PublicKey,
   Transaction,
@@ -10,9 +11,9 @@ import {
   TOKEN_2022_PROGRAM_ID,
   TOKEN_PROGRAM_ID,
   createAssociatedTokenAccountIdempotentInstruction,
-  getAccount,
   getAssociatedTokenAddressSync,
-  getMint,
+  unpackAccount,
+  unpackMint,
 } from "@solana/spl-token";
 import viseIdl from "@/data/vise_idl.json";
 
@@ -142,6 +143,30 @@ export interface LiveMarketState {
   userOrders: RestingOrderView[];
 }
 
+export interface KnownMarketAccounts {
+  orderBook: string;
+  usdcMint: string;
+  settlementVault: string;
+  longMint: string;
+  shortMint: string;
+  usdcEscrowVault: string;
+  longEscrowVault: string;
+  shortEscrowVault: string;
+}
+
+function safeUnpackTokenAmount(
+  address: PublicKey,
+  info: AccountInfo<Buffer> | null | undefined,
+  programId: PublicKey
+): bigint {
+  if (!info) return 0n;
+  try {
+    return unpackAccount(address, info, programId).amount;
+  } catch {
+    return 0n;
+  }
+}
+
 function decodeU128Le(bytes: number[] | Uint8Array): bigint {
   const b = Uint8Array.from(bytes);
   const view = new DataView(b.buffer, b.byteOffset, 16);
@@ -191,22 +216,161 @@ export async function fetchLiveMarketState(
   conn: Connection,
   marketPubkeyStr: string,
   quoterPubkeyStr: string,
-  connectedWallet?: PublicKey | null
+  connectedWallet?: PublicKey | null,
+  knownAccounts?: KnownMarketAccounts
 ): Promise<LiveMarketState> {
   const program = getReadonlyProgram(conn);
   const marketPk = new PublicKey(marketPubkeyStr);
-  const m: any = await (program.account as any).rateMarket.fetch(marketPk, "confirmed");
-  const orderBookPk: PublicKey = m.orderBook;
-  const b: any = await (program.account as any).orderBook.fetch(orderBookPk, "confirmed");
 
-  const [svAcc, ueAcc, leAcc, seAcc, lmInfo, smInfo] = await Promise.all([
-    getAccount(conn, m.settlementVault, "confirmed", TOKEN_PROGRAM_ID),
-    getAccount(conn, b.usdcEscrowVault, "confirmed", TOKEN_PROGRAM_ID),
-    getAccount(conn, b.longEscrowVault, "confirmed", TOKEN_2022_PROGRAM_ID),
-    getAccount(conn, b.shortEscrowVault, "confirmed", TOKEN_2022_PROGRAM_ID),
-    getMint(conn, m.longMint, "confirmed", TOKEN_2022_PROGRAM_ID),
-    getMint(conn, m.shortMint, "confirmed", TOKEN_2022_PROGRAM_ID),
-  ]);
+  let m: any = null;
+  let b: any = null;
+  let orderBookPk: PublicKey | null = null;
+
+  let svRaw: AccountInfo<Buffer> | null = null;
+  let ueRaw: AccountInfo<Buffer> | null = null;
+  let leRaw: AccountInfo<Buffer> | null = null;
+  let seRaw: AccountInfo<Buffer> | null = null;
+  let lmRaw: AccountInfo<Buffer> | null = null;
+  let smRaw: AccountInfo<Buffer> | null = null;
+
+  let userSolLamports = 0;
+  let userUsdcMicro = 0n;
+  let userLongBalance = 0n;
+  let userShortBalance = 0n;
+  let usedSingleBatch = false;
+
+  if (knownAccounts) {
+    const kOrderBook = new PublicKey(knownAccounts.orderBook);
+    const kUsdcMint = new PublicKey(knownAccounts.usdcMint);
+    const kSettlementVault = new PublicKey(knownAccounts.settlementVault);
+    const kUsdcEscrow = new PublicKey(knownAccounts.usdcEscrowVault);
+    const kLongEscrow = new PublicKey(knownAccounts.longEscrowVault);
+    const kShortEscrow = new PublicKey(knownAccounts.shortEscrowVault);
+    const kLongMint = new PublicKey(knownAccounts.longMint);
+    const kShortMint = new PublicKey(knownAccounts.shortMint);
+
+    const pubkeys: PublicKey[] = [
+      marketPk,
+      kOrderBook,
+      kSettlementVault,
+      kUsdcEscrow,
+      kLongEscrow,
+      kShortEscrow,
+      kLongMint,
+      kShortMint,
+    ];
+
+    let kUsdcAta: PublicKey | null = null;
+    let kLongAta: PublicKey | null = null;
+    let kShortAta: PublicKey | null = null;
+    if (connectedWallet) {
+      kUsdcAta = getAssociatedTokenAddressSync(kUsdcMint, connectedWallet, true, TOKEN_PROGRAM_ID);
+      kLongAta = getAssociatedTokenAddressSync(kLongMint, connectedWallet, true, TOKEN_2022_PROGRAM_ID);
+      kShortAta = getAssociatedTokenAddressSync(kShortMint, connectedWallet, true, TOKEN_2022_PROGRAM_ID);
+      pubkeys.push(connectedWallet, kUsdcAta, kLongAta, kShortAta);
+    }
+
+    const infos = await conn.getMultipleAccountsInfo(pubkeys, "confirmed");
+    if (!infos[0] || !infos[1]) {
+      throw new Error(`Market or OrderBook account not found (${marketPubkeyStr})`);
+    }
+    m = program.coder.accounts.decode("rateMarket", infos[0].data);
+    b = program.coder.accounts.decode("orderBook", infos[1].data);
+    orderBookPk = m.orderBook;
+
+    const allMatch =
+      m.orderBook.equals(kOrderBook) &&
+      m.usdcMint.equals(kUsdcMint) &&
+      m.settlementVault.equals(kSettlementVault) &&
+      m.longMint.equals(kLongMint) &&
+      m.shortMint.equals(kShortMint) &&
+      b.usdcEscrowVault.equals(kUsdcEscrow) &&
+      b.longEscrowVault.equals(kLongEscrow) &&
+      b.shortEscrowVault.equals(kShortEscrow);
+
+    if (allMatch) {
+      svRaw = infos[2];
+      ueRaw = infos[3];
+      leRaw = infos[4];
+      seRaw = infos[5];
+      lmRaw = infos[6];
+      smRaw = infos[7];
+      if (connectedWallet && kUsdcAta && kLongAta && kShortAta) {
+        userSolLamports = infos[8]?.lamports ?? 0;
+        userUsdcMicro = safeUnpackTokenAmount(kUsdcAta, infos[9], TOKEN_PROGRAM_ID);
+        userLongBalance = safeUnpackTokenAmount(kLongAta, infos[10], TOKEN_2022_PROGRAM_ID);
+        userShortBalance = safeUnpackTokenAmount(kShortAta, infos[11], TOKEN_2022_PROGRAM_ID);
+      }
+      usedSingleBatch = true;
+    }
+  }
+
+  if (!usedSingleBatch) {
+    if (!m || !b) {
+      const derivedOrderBook = PublicKey.findProgramAddressSync(
+        [Buffer.from("order_book"), marketPk.toBuffer()],
+        VISE_PROGRAM_ID
+      )[0];
+      const coreInfos = await conn.getMultipleAccountsInfo([marketPk, derivedOrderBook], "confirmed");
+      if (!coreInfos[0]) {
+        throw new Error(`RateMarket account not found (${marketPubkeyStr})`);
+      }
+      m = program.coder.accounts.decode("rateMarket", coreInfos[0].data);
+      orderBookPk = m.orderBook;
+      if (orderBookPk!.equals(derivedOrderBook) && coreInfos[1]) {
+        b = program.coder.accounts.decode("orderBook", coreInfos[1].data);
+      } else {
+        const obInfos = await conn.getMultipleAccountsInfo([orderBookPk!], "confirmed");
+        if (!obInfos[0]) {
+          throw new Error(`OrderBook account not found (${orderBookPk!.toBase58()})`);
+        }
+        b = program.coder.accounts.decode("orderBook", obInfos[0].data);
+      }
+    }
+
+    const batchPubkeys: PublicKey[] = [
+      m.settlementVault,
+      b.usdcEscrowVault,
+      b.longEscrowVault,
+      b.shortEscrowVault,
+      m.longMint,
+      m.shortMint,
+    ];
+    let usdcAta: PublicKey | null = null;
+    let longAta: PublicKey | null = null;
+    let shortAta: PublicKey | null = null;
+    if (connectedWallet) {
+      usdcAta = getAssociatedTokenAddressSync(m.usdcMint, connectedWallet, true, TOKEN_PROGRAM_ID);
+      longAta = getAssociatedTokenAddressSync(m.longMint, connectedWallet, true, TOKEN_2022_PROGRAM_ID);
+      shortAta = getAssociatedTokenAddressSync(m.shortMint, connectedWallet, true, TOKEN_2022_PROGRAM_ID);
+      batchPubkeys.push(connectedWallet, usdcAta, longAta, shortAta);
+    }
+
+    const batchInfos = await conn.getMultipleAccountsInfo(batchPubkeys, "confirmed");
+    svRaw = batchInfos[0];
+    ueRaw = batchInfos[1];
+    leRaw = batchInfos[2];
+    seRaw = batchInfos[3];
+    lmRaw = batchInfos[4];
+    smRaw = batchInfos[5];
+    if (connectedWallet && usdcAta && longAta && shortAta) {
+      userSolLamports = batchInfos[6]?.lamports ?? 0;
+      userUsdcMicro = safeUnpackTokenAmount(usdcAta, batchInfos[7], TOKEN_PROGRAM_ID);
+      userLongBalance = safeUnpackTokenAmount(longAta, batchInfos[8], TOKEN_2022_PROGRAM_ID);
+      userShortBalance = safeUnpackTokenAmount(shortAta, batchInfos[9], TOKEN_2022_PROGRAM_ID);
+    }
+  }
+
+  if (!svRaw || !ueRaw || !leRaw || !seRaw || !lmRaw || !smRaw || !orderBookPk) {
+    throw new Error(`Missing vault or mint accounts for market ${marketPubkeyStr}`);
+  }
+
+  const svAcc = unpackAccount(m.settlementVault, svRaw, TOKEN_PROGRAM_ID);
+  const ueAcc = unpackAccount(b.usdcEscrowVault, ueRaw, TOKEN_PROGRAM_ID);
+  const leAcc = unpackAccount(b.longEscrowVault, leRaw, TOKEN_2022_PROGRAM_ID);
+  const seAcc = unpackAccount(b.shortEscrowVault, seRaw, TOKEN_2022_PROGRAM_ID);
+  const lmInfo = unpackMint(m.longMint, lmRaw, TOKEN_2022_PROGRAM_ID);
+  const smInfo = unpackMint(m.shortMint, smRaw, TOKEN_2022_PROGRAM_ID);
 
   const epochStart = Number(m.epochStart.toString());
   const epochEnd = Number(m.epochEnd.toString());
@@ -377,30 +541,9 @@ export async function fetchLiveMarketState(
     },
   ];
 
-  let userSolLamports = 0;
-  let userUsdcMicro = 0n;
-  let userLongBalance = 0n;
-  let userShortBalance = 0n;
-  let userOrders: RestingOrderView[] = [];
-
-  if (connectedWallet) {
-    const wStr = connectedWallet.toBase58();
-    userOrders = activeOrders.filter((o) => o.owner === wStr);
-    const usdcAta = getAssociatedTokenAddressSync(m.usdcMint, connectedWallet, true, TOKEN_PROGRAM_ID);
-    const longAta = getAssociatedTokenAddressSync(m.longMint, connectedWallet, true, TOKEN_2022_PROGRAM_ID);
-    const shortAta = getAssociatedTokenAddressSync(m.shortMint, connectedWallet, true, TOKEN_2022_PROGRAM_ID);
-
-    const [solBal, uInfo, lInfo, sInfo] = await Promise.all([
-      conn.getBalance(connectedWallet, "confirmed").catch(() => 0),
-      getAccount(conn, usdcAta, "confirmed", TOKEN_PROGRAM_ID).catch(() => null),
-      getAccount(conn, longAta, "confirmed", TOKEN_2022_PROGRAM_ID).catch(() => null),
-      getAccount(conn, shortAta, "confirmed", TOKEN_2022_PROGRAM_ID).catch(() => null),
-    ]);
-    userSolLamports = solBal;
-    userUsdcMicro = uInfo?.amount ?? 0n;
-    userLongBalance = lInfo?.amount ?? 0n;
-    userShortBalance = sInfo?.amount ?? 0n;
-  }
+  const userOrders: RestingOrderView[] = connectedWallet
+    ? activeOrders.filter((o) => o.owner === connectedWallet.toBase58())
+    : [];
 
   return {
     marketPubkey: marketPk.toBase58(),
