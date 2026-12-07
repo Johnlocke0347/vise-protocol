@@ -111,13 +111,27 @@ async function postDeepMultiLevelBootstrapQuotes(
     Math.floor(spec.rMax * 0.72),
     Math.max(Math.floor(spec.rMax * 0.12), fairLongRaw)
   );
-  const step = Math.max(10_000, Math.round(spec.rMax * 0.015)); // 1.5% of R_max per price level
+  const step = Math.max(5_000, Math.round(spec.rMax * 0.015)); // 1.5% of R_max per price level (9,000 uUSDC for 60 bps USDC, 45,000 for 300 bps SOL)
 
   // 4 resting Bid levels (BuyLong) + 4 resting Ask levels (BuyShort synthetic Ask) = 8 deep levels
   const orders: Array<{ intent: number; rawPrice: number; normLong: number; qty: number }> = [];
   for (let lv = 1; lv <= 4; lv++) {
     const bidLong = Math.max(1, midLong - lv * step);
     const askLong = Math.min(spec.rMax - 1, midLong + lv * step);
+    const shortRawPrice = spec.rMax - askLong;
+    if (
+      bidLong < 1 ||
+      bidLong >= spec.rMax ||
+      askLong < 1 ||
+      askLong >= spec.rMax ||
+      shortRawPrice < 1 ||
+      shortRawPrice >= spec.rMax ||
+      bidLong >= askLong
+    ) {
+      throw new Error(
+        `Invalid quote level ${lv} for ${spec.manifestKey}: bidLong=${bidLong}, askLong=${askLong}, rMax=${spec.rMax}`
+      );
+    }
     orders.push({
       intent: INTENT_BUY_LONG,
       rawPrice: bidLong,
@@ -126,7 +140,7 @@ async function postDeepMultiLevelBootstrapQuotes(
     });
     orders.push({
       intent: INTENT_BUY_SHORT,
-      rawPrice: spec.rMax - askLong,
+      rawPrice: shortRawPrice,
       normLong: askLong,
       qty: spec.qtyPerLevel,
     });
