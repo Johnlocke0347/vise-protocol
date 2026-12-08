@@ -6,7 +6,7 @@
     "viseCustodyMirror": "GnDJWi6zpfxQeDtp98Mr57UzuAvDtZDqUCVHK7Jia3H6"
   },
   "collateral": {
-    "usdcMint": "5cub98JsimpL8Aafn1tDeYdGWuErWsWmRySisrnc35y4",
+    "usdcMint": "82WHxUfJ8TTZF11te1AdNNAZJS3N25TuaJ7oQQSXjCJZ",
     "decimals": 6,
     "disclosure": "Devnet 6-decimal SPL Token test collateral mint controlled by deployer for interactive devnet trading & testing (Circle's devnet USDC mint is non-mintable).",
     "mintSetupTx": "4hRPwcjHncVsEcG9Z9rhGLCsknhHLTYWk945SVc2YpAk9F1d3EaQ8VMgicaiFs9ngFc2wdDtx6uHZYNPiS9or3x6"
