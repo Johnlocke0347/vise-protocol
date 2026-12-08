@@ -1,6 +1,6 @@
 # Vise Protocol — Hackathon Demo Video Script (~1m 55s)
 
-**Published video:** [https://youtu.be/tuGM-fP0gPo](https://youtu.be/tuGM-fP0gPo) · **Live terminal:** https://vise-protocol.vercel.app · **Recorder:** `scripts/record-demo.ts` (fresh throwaway Devnet wallet; no Playwright re-run needed for this script)
+**Published video:** [https://youtu.be/zNyqMzB6wVg](https://youtu.be/zNyqMzB6wVg) · **Live terminal:** https://vise-protocol.vercel.app · **Recorder:** `scripts/record-demo.ts` (fresh throwaway Devnet wallet; no Playwright re-run needed for this script)
 
 **Pre-recording checklist:** terminal at `1920×1080` (dark mode); active **14d Flagship** tab selected (`SOL-collateral longs`, market `CxPF...ABm5`, `300 bps` / `$3.00` `R_max`, Dec 8–22, 2026); Devnet Test USDC mint `82WHxUfJ...XjCJZ`.
 

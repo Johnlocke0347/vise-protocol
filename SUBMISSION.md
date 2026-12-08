@@ -1,6 +1,6 @@
 # Vise: lock your Jupiter Perps borrow fee
 
-**Live terminal:** [https://vise-protocol.vercel.app](https://vise-protocol.vercel.app) | **Demo video:** [https://youtu.be/tuGM-fP0gPo](https://youtu.be/tuGM-fP0gPo)
+**Live terminal:** [https://vise-protocol.vercel.app](https://vise-protocol.vercel.app) | **Demo video:** [https://youtu.be/zNyqMzB6wVg](https://youtu.be/zNyqMzB6wVg)
 
 ## Real user and problem
 
@@ -33,4 +33,4 @@ Vise deserializes Jupiter Perps' live `Custody` account bytes inside `settle()` 
 
 ## What's new in this hackathon
 
-Hackathon start date unverified. All **26 commits** carry git author dates from **2026-12-01 to 2026-12-08 UTC**, none before Dec 1: Dec 1 built the Custody parser, `0`-uUSDC reconciliation, core `vise` + mirror programs, inline CLOB, fuzz/adversarial suites, and Devnet services; Dec 2 shipped the Next.js terminal, Playwright E2E, Jump-Rate panel, and isolated faucet; Dec 7–8 added RPC batching, `docs/VERIFICATION.md`, fresh Test USDC mint/faucet isolation, active Dec 8–22 14d markets, and `scripts/record-demo.ts`.
+Hackathon start date unverified. All **27 commits** carry git author dates from **2026-12-01 to 2026-12-08 UTC**, none before Dec 1: Dec 1 built the Custody parser, `0`-uUSDC reconciliation, core `vise` + mirror programs, inline CLOB, fuzz/adversarial suites, and Devnet services; Dec 2 shipped the Next.js terminal, Playwright E2E, Jump-Rate panel, and isolated faucet; Dec 7–8 added RPC batching, `docs/VERIFICATION.md`, fresh Test USDC mint/faucet isolation, active Dec 8–22 14d markets, and `scripts/record-demo.ts`.

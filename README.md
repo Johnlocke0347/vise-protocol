@@ -9,7 +9,7 @@ Jupiter Perps charges leveraged traders a floating hourly borrow fee driven by r
 
 > **Next:** Phoenix and Drift funding-rate markets (planned post-hackathon extensions via `adapter_version >= 3`; not built yet).
 
-**Live terminal:** [https://vise-protocol.vercel.app](https://vise-protocol.vercel.app) | **Demo video:** [https://youtu.be/tuGM-fP0gPo](https://youtu.be/tuGM-fP0gPo) | **Devnet txs:** [Section 6](#6-live-solana-devnet-deployments--verified-tx-hashes) | **Verification & proofs:** [docs/VERIFICATION.md](docs/VERIFICATION.md)
+**Live terminal:** [https://vise-protocol.vercel.app](https://vise-protocol.vercel.app) | **Demo video:** [https://youtu.be/zNyqMzB6wVg](https://youtu.be/zNyqMzB6wVg) | **Devnet txs:** [Section 6](#6-live-solana-devnet-deployments--verified-tx-hashes) | **Verification & proofs:** [docs/VERIFICATION.md](docs/VERIFICATION.md)
 
 ---
 
@@ -55,11 +55,11 @@ Vise deserializes Jupiter Perps' live `Custody` account bytes directly inside `s
 
 ## Built During the Hackathon
 
-Official hackathon start date: **start date unverified** (not stated in the repo). Derived from `git log` using **git author dates**, all **26 commits** span **2026-12-01 to 2026-12-08 UTC** and **none predate Dec 1, 2026**:
+Official hackathon start date: **start date unverified** (not stated in the repo). Derived from `git log` using **git author dates**, all **27 commits** span **2026-12-01 to 2026-12-08 UTC** and **none predate Dec 1, 2026**:
 - **Core Protocol, Mainnet Reconciliation & Devnet Services (`2026-12-01` UTC — 5 commits):** `09729f4` (Anchor workspace, toolchain, RPC helpers, wallets), `0f9dd83` (Jupiter `Custody` parser, mainnet fixtures, `0`-uUSDC reconciliation, 30d history cache), `774552b` (core `vise` program, `vise-custody-mirror`, lifecycle tests, Devnet deploy), `bfbde3f` (unified inline CLOB, 5-invariant fuzz, adversarial suite, CU benchmarks), `92d629a` (Devnet markets, telemetry, quoter, `SYSVAR_CLOCK` keeper).
 - **Institutional Terminal & Hardening (`2026-12-02` UTC — 6 commits):** `bbe55e8`, `eb26915`, `ce47ac0` (Next.js terminal, Playwright Devnet Mint-Match E2E, submission package), `42211a0` (Jump-Rate curve panel, Devnet Test USDC faucet, Vercel readiness, judging rollover script), `f8be604` (`faucet-authority` key isolation, stateless `>= 1,000` guard, stale telemetry badge, `60 bps` USDC rollover cap), `2ced28a` (`0.025` SOL gas drip in faucet, 0-SOL UI hint, real `faucet-authority` E2E).
 - **Judging Rollover, RPC Batching & Docs Split (`2026-12-07` UTC — 5 commits):** `f0f4f9d` (initial 14-day judging-window rollover), `3d87ec0` (batched `getMultipleAccountsInfo` Devnet RPC reads, 429 fallback, app icon), `1b598fb` (`SUBMISSION.md`), `cbbc20a` (README hook, tail-risk math, Why Solana), `2e3e724` (moved detailed verification tables, proofs, and test steps to `docs/VERIFICATION.md`).
-- **Fresh Mint/Faucet Isolation, Dec 8–22 Rollover & Demo Recorder (`2026-12-08` UTC — 10 commits):** `86baed4` (updated active market tab labels from 7d to 14d), `9e015e8` (created an initial 6-decimal Devnet Test USDC mint (since superseded) under an isolated `faucet-authority` via `scripts/create-test-usdc-mint.ts`, rolled initial Dec 8–22, 2026 14-day judging markets (since superseded), and added Playwright demo recorder `scripts/record-demo.ts`), followed by `c989163`, `647ec1c`, `a2416b2` (fresh Test USDC mint `82WHxUfJ...XjCJZ`, re-rolled active markets `CxPF...ABm5` and `o15q...EtLk`) and this docs-sync commit.
+- **Fresh Mint/Faucet Isolation, Dec 8–22 Rollover & Demo Recorder (`2026-12-08` UTC — 11 commits):** `86baed4` (updated active market tab labels from 7d to 14d), `9e015e8` (created an initial 6-decimal Devnet Test USDC mint (since superseded) under an isolated `faucet-authority` via `scripts/create-test-usdc-mint.ts`, rolled initial Dec 8–22, 2026 14-day judging markets (since superseded), and added Playwright demo recorder `scripts/record-demo.ts`), followed by `c989163`, `647ec1c`, `a2416b2` (fresh Test USDC mint `82WHxUfJ...XjCJZ`, re-rolled active markets `CxPF...ABm5` and `o15q...EtLk`) and this docs-sync commit.
 
 ---
 
