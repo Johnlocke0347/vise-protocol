@@ -3,8 +3,8 @@
 **Target Length:** 2 minutes 45 seconds (~375 spoken words at steady institutional pacing)  
 **Pre-Recording Checklist:**
 1. Open the Vise Terminal (`https://vise-protocol.vercel.app` or `http://localhost:3100` via `scripts/record-demo.ts`) at `1920×1080` (100% browser zoom, dark mode).
-2. Confirm the active **14-Day Judging Flagship** tab (`SOL-collateral longs`, market `56U6...FbJC`, `300 bps` / `$3.00` `R_max`, active **Dec 8–22, 2026**) is selected.
-3. For manual Phantom recording, switch Phantom to **Solana Devnet** (`Settings > Developer Settings > Testnet Mode`). For automated recording (`scripts/record-demo.ts`), the fresh throwaway recorder wallet is pre-funded with `0.05` Devnet SOL for transaction fees before recording starts; the 1-click faucet is clicked live in the UI to mint `1,000` Test USDC (`5cub98Js...35y4`).
+2. Confirm the active **14-Day Judging Flagship** tab (`SOL-collateral longs`, market `CxPF...ABm5`, `300 bps` / `$3.00` `R_max`, active **Dec 8–22, 2026**) is selected.
+3. For manual Phantom recording, switch Phantom to **Solana Devnet** (`Settings > Developer Settings > Testnet Mode`). For automated recording (`scripts/record-demo.ts`), the fresh throwaway recorder wallet is pre-funded with `0.05` Devnet SOL for transaction fees before recording starts; the 1-click faucet is clicked live in the UI to mint `1,000` Test USDC (`82WHxUfJ...jCJZ`).
 4. Have a second browser tab ready on Solscan Devnet (`https://solscan.io/?cluster=devnet`) to click straight into the confirmed on-chain transaction.
 
 ---
@@ -19,7 +19,7 @@
 ---
 
 ### [0:28 – 0:55] Zero Oracles, Direct Custody State & Exact 14-Day Worked Example (Screen: Market Bar + Solvency Panel)
-**Visual:** Highlight the Market Bar (`SOL-collateral longs`, `$100` notional, `300 bps` cap, `$3.00` `R_max`, active **Dec 8–22, 2026**) and point to the Custody Mirror (`3bxR...Xg6a`) & RateMarket (`56U6...FbJC`) Solscan links.
+**Visual:** Highlight the Market Bar (`SOL-collateral longs`, `$100` notional, `300 bps` cap, `$3.00` `R_max`, active **Dec 8–22, 2026**) and point to the Custody Mirror (`3bxR...Xg6a`) & RateMarket (`CxPF...ABm5`) Solscan links.
 
 > **Narration:**  
 > "Vise uses **zero external oracles** and **zero liquidations inside Vise**. Every contract locks exact `R_max` inside a segregated SPL USDC settlement vault before any strip exists.  
@@ -30,7 +30,7 @@
 ### [0:55 – 1:48] Live Devnet Trade: 1-Click Faucet + Atomic Mint-Match (Screen: Connect Wallet -> 1-Click Faucet -> Trade Ticket -> Unified Book -> Solvency Panel)
 **Visual:**  
 1. Connect the Devnet wallet in the terminal.  
-2. Click **`Get 1,000 Test USDC (Devnet)`**—show the single-tx confirmation minting `1,000` Test USDC (`5cub98Js...35y4`, backed by the isolated `faucet-authority` keypair `EbvbK5qM...tTZH`) and the wallet balance jumping by `+$1,000.00`.  
+2. Click **`Get 1,000 Test USDC (Devnet)`**—show the single-tx confirmation minting `1,000` Test USDC (`82WHxUfJ...jCJZ`, backed by the isolated `faucet-authority` keypair `JDDHWuCB...unB6`) and the wallet balance jumping by `+$1,000.00`.  
 3. Point to the **Unified Normalized Order Book** showing `ASK (BuyShort)` tagged **`BOOTSTRAP`** (explicitly noting it is a transparent programmatic bootstrap quoter, not organic liquidity).  
 4. Under **`Cap Borrow Cost`**, enter **`2`** contracts, click **`Cross Best Quote`**, and click **`Buy 2 Rate Long`**. Approve the transaction.  
 5. As soon as the green confirmation banner appears, point directly to:
