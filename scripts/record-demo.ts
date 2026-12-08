@@ -84,6 +84,7 @@ async function hl(loc: Locator, ms: number) {
   await loc.first().evaluate((el, m) => (window as any).__hl(el, m), ms);
   await sleep(ms);
 }
+const parseNum = (s: string) => parseFloat(s.replace(/[^0-9.]/g, ""));
 const sigOf = (href: string | null) => href?.split("/tx/")[1]?.split("?")[0] ?? "";
 
 async function main() {
@@ -175,14 +176,14 @@ async function main() {
     });
     fs.writeFileSync(path.join(DEMO, "txs.json"), JSON.stringify(txs, null, 2));
 
-    const setsBefore = (await page.locator("#solvency-sets-outstanding").innerText()).trim();
-    const vaultBefore = (await page.locator("#solvency-settlement-vault").innerText()).trim();
+    const setsBefore = parseNum(await page.locator("#solvency-sets-outstanding").innerText());
+    const vaultBefore = Math.round(parseNum(await page.locator("#solvency-settlement-vault").innerText()) * 1e6);
     mark(`solvency_before sets=${setsBefore} vault=${vaultBefore}`);
 
     await step(page, "s2-order", async () => {
       const qty = page.locator("#input-order-qty");
       await click(page, qty);
-      await qty.fill("3");
+      await qty.fill("2");
       await click(page, page.locator("#btn-autofill-best"));
       await sleep(1500);
       const submit = page.locator("#btn-submit-trade");
@@ -209,8 +210,17 @@ async function main() {
       await moveTo(page, tape.getByText("MINT-MATCH").first());
       await hl(tape.getByText("MINT-MATCH").first(), 2000);
       await page.locator("#solvency-sets-outstanding").scrollIntoViewIfNeeded();
-      const setsAfter = (await page.locator("#solvency-sets-outstanding").innerText()).trim();
-      mark(`solvency_ticking sets=${setsAfter} vault=${(await page.locator("#solvency-settlement-vault").innerText()).trim()}`);
+      let setsAfter = NaN;
+      let vaultAfter = NaN;
+      for (let i = 0; i < 30; i++) {
+        setsAfter = parseNum(await page.locator("#solvency-sets-outstanding").innerText());
+        vaultAfter = Math.round(parseNum(await page.locator("#solvency-settlement-vault").innerText()) * 1e6);
+        if (setsAfter === setsBefore + 2 && vaultAfter === vaultBefore + 6_000_000) break;
+        await sleep(1000);
+      }
+      mark(`solvency_ticking sets=${setsAfter} vault_micro=${vaultAfter}`);
+      if (setsAfter !== setsBefore + 2) throw new Error(`sets delta mismatch: ${setsBefore} -> ${setsAfter}`);
+      if (vaultAfter !== vaultBefore + 6_000_000) throw new Error(`vault delta mismatch: ${vaultBefore} -> ${vaultAfter}`);
       await hl(page.locator("#solvency-all-pass"), 4000);
     });
 
@@ -247,6 +257,19 @@ async function main() {
       mark("jump_ceiling_visible");
       await hl(jr, 2500);
       await sleep(1500);
+    });
+    await step(page, "s3-settled", async () => {
+      await click(page, page.locator("#market-tab-fastDemoSol"));
+      await page.getByText(/SETTLED/).first().waitFor({ timeout: 45_000 });
+      mark("settled_demo_visible");
+      await hl(page.getByText(/SETTLED/).first(), 2500);
+      await page.waitForFunction(
+        () => /0\.000000/.test(document.querySelector("#solvency-settlement-vault")?.textContent || ""),
+        undefined,
+        { timeout: 45_000 }
+      );
+      mark("zero_drain_visible");
+      await hl(page.locator("#solvency-settlement-vault"), 2500);
     });
     mark("scene3_end");
   } finally {

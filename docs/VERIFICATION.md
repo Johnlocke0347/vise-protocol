@@ -58,13 +58,13 @@ Every instruction transition is verified against five strict integer equalities 
 ## 4. Verified Test Suite, Fuzzing & Adversarial Results
 
 - **Unit + 10,000-Sequence Multi-Actor Invariant Fuzz (`cargo test`):** `15/15` passed (`5,073` Secondary + `11,550` Atomic Mint-Match + `367` Atomic Merge-Match = `16,990` fills; all 4 vaults and both mints drained to `0`; `0` micro-USDC actor conservation drift).
-- **Full On-Chain SBF `LiteSVM` Suite (`pnpm test:svm`):** `7/7` passed:
+- **Compiled-SBF `LiteSVM` Suite (`pnpm test:svm`):** `7/7` passed:
   - Cloned real mainnet SOL Custody full lifecycle draining `settlement_vault` to exact `0`
   - Zero-sum & zero-payout burn tests across 6 rate regimes
   - Devnet mirror end-to-end + `105s` midpoint `50%` linear bounty decay + `200s` `late_settled`
   - All 8 `(taker_intent, maker_intent)` CLOB crossing pairs + post-settlement `cancel_order` / `claim_proceeds` / full 4-vault drain to `0`
   - Adversarial suite (zero qty, `< min_order_qty`, bad prices `0 / R_max / u64::MAX`, `u64` overflow, forged Custody owner, SPL vs Token-2022 mismatch, early/duplicate settle, `OrderBookFull`, and `MAX_LEDGER_ENTRIES = 16` ledger-slot squatting defeated via auto-eviction & permissionless `claim_for`)
-  - **1,000 Full On-Chain SBF `LiteSVM` Randomized Multi-Actor Sequences:** all 5 invariants + exact `0` vault drain + `0` micro-USDC leak verified at 100% of steps (`45` Secondary + `459` Mint-Match + `1` Merge-Match)
+  - **1,000 Randomized Multi-Actor Sequences Executing the Compiled SBF Binary in `LiteSVM`:** all 5 invariants + exact `0` vault drain + `0` micro-USDC leak verified at 100% of steps (`45` Secondary + `459` Mint-Match + `1` Merge-Match)
 
 ---
 
@@ -76,7 +76,7 @@ Measured in `LiteSVM` on compiled `vise.so` (`MAX_FILLS_PER_TX = 8`, 8 distinct 
 - **8-Fill Atomic Mint-Match Sweep:** **`35,177` CU** (`fills=8`, `distinct_makers_credited=8`, `remaining_orders=0`)
 - **8-Fill Atomic Merge-Match Sweep:** **`35,236` CU** (`fills=8`, `distinct_makers_credited=8`, `remaining_orders=0`)
 
-*(All `< 18%` of Solana's default `200,000` CU transaction budget.)*
+*(at most `~17.6%` of Solana's `200,000` CU default per-instruction allocation (`1.4M` CU max per transaction).)*
 
 ---
 
