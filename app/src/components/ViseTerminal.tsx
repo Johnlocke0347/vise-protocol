@@ -466,7 +466,7 @@ export function ViseTerminal() {
             className={`market-tab ${selectedMarket === "flagshipSol7d" ? "active" : ""}`}
             onClick={() => setSelectedMarket("flagshipSol7d")}
           >
-            SOL-collateral longs · 7d Flagship
+            SOL-collateral longs · 14d Flagship
           </button>
           <button
             id="market-tab-usdcShorts7d"
@@ -474,7 +474,7 @@ export function ViseTerminal() {
             className={`market-tab ${selectedMarket === "usdcShorts7d" ? "active" : ""}`}
             onClick={() => setSelectedMarket("usdcShorts7d")}
           >
-            USDC-collateral shorts · 7d
+            USDC-collateral shorts · 14d
           </button>
           <button
             id="market-tab-fastDemoSol"
