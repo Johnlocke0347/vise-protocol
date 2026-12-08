@@ -1,37 +1,37 @@
 {
-  "fetchedAtUnix": 1796154465,
-  "fetchedAtIso": "2026-12-01T19:47:45.000Z",
+  "fetchedAtUnix": 1796730422,
+  "fetchedAtIso": "2026-12-08T11:47:02.000Z",
   "source": "solana-mainnet-beta (PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu)",
   "custodies": {
     "sol": {
       "marketScopeLabel": "SOL-collateral longs",
       "custody": "7xS2gz2bTp3fwCC7knJvUWTEU9Tycczu6VhJYKgi1wdz",
-      "assetsOwned": "4698001680039760",
-      "assetsLocked": "469425114561671",
+      "assetsOwned": "4810977359333454",
+      "assetsLocked": "357594554888917",
       "activeDebt": "0",
-      "utilizationPct": 9.992,
-      "hourlyBorrowRateScaled": "14988",
-      "hourlyBorrowPct": 0.001499,
-      "annualizedBorrowAprPct": 13.1295,
-      "cumulativeInterestRate": "1088503951",
-      "extrapolatedCumulativeRateNow": "1088504022",
-      "lastUpdate": 1796154448,
-      "freshnessLagSecs": 17
+      "utilizationPct": 7.4329,
+      "hourlyBorrowRateScaled": "14075",
+      "hourlyBorrowPct": 0.001407,
+      "annualizedBorrowAprPct": 12.3297,
+      "cumulativeInterestRate": "1090849350",
+      "extrapolatedCumulativeRateNow": "1090849366",
+      "lastUpdate": 1796730418,
+      "freshnessLagSecs": 4
     },
     "usdc": {
       "marketScopeLabel": "USDC-collateral shorts",
       "custody": "G18jKKXQwBbrHeiK3C9MRXhkHsLHf7XgCSisykV46EZa",
-      "assetsOwned": "91811802317350",
-      "assetsLocked": "15028671442309",
-      "activeDebt": "103592015673868096122275",
-      "utilizationPct": 60.7054,
-      "hourlyBorrowRateScaled": "6552",
-      "hourlyBorrowPct": 0.000655,
-      "annualizedBorrowAprPct": 5.7396,
-      "cumulativeInterestRate": "255573347",
-      "extrapolatedCumulativeRateNow": "255573364",
-      "lastUpdate": 1796154456,
-      "freshnessLagSecs": 9
+      "assetsOwned": "100095388878525",
+      "assetsLocked": "12690629491722",
+      "activeDebt": "75985739227642814642161",
+      "utilizationPct": 50.3611,
+      "hourlyBorrowRateScaled": "5433",
+      "hourlyBorrowPct": 0.000543,
+      "annualizedBorrowAprPct": 4.7593,
+      "cumulativeInterestRate": "256545095",
+      "extrapolatedCumulativeRateNow": "256545106",
+      "lastUpdate": 1796730415,
+      "freshnessLagSecs": 7
     }
   }
 }

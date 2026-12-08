@@ -13,7 +13,7 @@ import devnetMarkets from "@/data/devnet_markets.json";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED_DEVNET_USDC_MINT = "3L959FThiC1vprRJWdiwkSq4T95XzYibmB4qkiMctrno";
+const ALLOWED_DEVNET_USDC_MINT = "5cub98JsimpL8Aafn1tDeYdGWuErWsWmRySisrnc35y4";
 const MAINNET_GENESIS_HASH = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
 const FAUCET_AMOUNT_UI = 1_000;
 const FAUCET_AMOUNT_RAW = BigInt(FAUCET_AMOUNT_UI) * 1_000_000n;

@@ -1,12 +1,12 @@
 {
-  "generatedAtIso": "2026-12-07T17:47:29.480Z",
+  "generatedAtIso": "2026-12-08T11:47:06.282Z",
   "cluster": "devnet",
   "programs": {
     "vise": "J7Kq9jGTqRTd5DhT7FRc4Gf49S3gNZjN5T9Kej4h1KoK",
     "viseCustodyMirror": "GnDJWi6zpfxQeDtp98Mr57UzuAvDtZDqUCVHK7Jia3H6"
   },
   "collateral": {
-    "usdcMint": "3L959FThiC1vprRJWdiwkSq4T95XzYibmB4qkiMctrno",
+    "usdcMint": "5cub98JsimpL8Aafn1tDeYdGWuErWsWmRySisrnc35y4",
     "decimals": 6,
     "disclosure": "Devnet 6-decimal SPL Token test collateral mint controlled by deployer for interactive devnet trading & testing (Circle's devnet USDC mint is non-mintable).",
     "mintSetupTx": "4hRPwcjHncVsEcG9Z9rhGLCsknhHLTYWk945SVc2YpAk9F1d3EaQ8VMgicaiFs9ngFc2wdDtx6uHZYNPiS9or3x6"
@@ -23,7 +23,7 @@
       "canonicalMainnetCustody": "7xS2gz2bTp3fwCC7knJvUWTEU9Tycczu6VhJYKgi1wdz",
       "scopeName": "SOL-collateral longs",
       "syncTxSignatures": [
-        "3Rtee13D1e2x7kHzf8fmrW8RUQq81dyDBcGNJjb3yqUouTm1wnBhMMSYHjRHkDZ2ZMxnMrou8Uk7uXFv6MeV1tiw"
+        "APYEByVKxcwpAtTyxXxUQn1PkqUwRY1Kz9Bke6KEzLP4tpa6mMDQoDD8RJpeJCopZ3NE2j7EBK5NjbSSsdaG9Xq"
       ]
     },
     "usdc": {
@@ -31,7 +31,7 @@
       "canonicalMainnetCustody": "G18jKKXQwBbrHeiK3C9MRXhkHsLHf7XgCSisykV46EZa",
       "scopeName": "USDC-collateral shorts",
       "syncTxSignatures": [
-        "2pfPBSrpeJ9MLXE63XUbBQ62jdtRdVkpdvW88qRFzBGmBnY71Dtsm6btQ47pJ7RRCYNeqLyJSEg86awjB38xSicY"
+        "5FYZ5D99eSXFuvHXNCcs1iUBuKhVyn6fHaLvKdZiQ6S8q6zT3pY1hV1tuxk4HXXZNWcknNAKLKFoYA5ZVJ2pjPM5"
       ]
     }
   },
@@ -40,23 +40,23 @@
       "name": "SOL-collateral longs (14-Day Judging Flagship)",
       "accumulatorScope": "SOL Custody fundingRateState.cumulativeInterestRate (SOL-collateral longs)",
       "custody": "3bxR1Nud5gsaPNFpnzLxe68GwWXNmNVT5JYgBrhmXg6a",
-      "epochStartSeed": 1796665648,
-      "market": "39q8N4GaRsZRqxBXC6n4VyCjnE4BwhuQsPs6mHgJtm51",
-      "orderBook": "HzTS3dinYeLZRyVujQkfysKekkBrb1YfXH1jWyzr52Yp",
-      "settlementVault": "DpLZwftk6tTYAQaEBuXuFyvMeHvTDiVBcxPmswPi2HS",
-      "longMint": "HCwYFdDYa2wEjj1HYSMTV8TWQDSKrU5ZfXebYwmP2sUP",
-      "shortMint": "ydv1DRnN6s8GpywVrxn9bpxz6pSQ5G3WD4J4av7YMRQ",
-      "usdcEscrowVault": "9QRyoDwxMg26o78asA5xbBEZCYGaMYYfUPiKCiatSqA3",
-      "longEscrowVault": "4TtUhPbKrg7hf8YwkWSuySLpdSq2TPDEQMnhS5KBiydB",
-      "shortEscrowVault": "8zpsNVAPhmMAqHLrPT6v4VT72hM92Eok5QPLmzZVx7rW",
+      "epochStartSeed": 1796730425,
+      "market": "56U6dMCY9YLXd5JDK8pdMKdTfzjiXTWcbd1w62BDFbJC",
+      "orderBook": "opLAAsvBh4vfQ6XdkoyNwxvTfES2tcd9RFyD8vj9Pps",
+      "settlementVault": "EP84pwfFs1yt81PZ5oufq2ttwbjaLjAEiS87J6jJ5NpL",
+      "longMint": "3SQeVRNGo3kbLYwWYNugLAazAQRCq4eo6XA7w9jFgzKz",
+      "shortMint": "DH3JpjY4bCjE5EvMvNjGMdHecPu5bWYxKeVP7xVUkooh",
+      "usdcEscrowVault": "FE3uc7iWcThMi3XPnVwtKLDHVsGEr6Zotm83aAN9uioX",
+      "longEscrowVault": "A9FS4Cb5ZWKJwYtCo3zm3QaSgfzDQ6FsVszW5LPW7E2t",
+      "shortEscrowVault": "EYvR73WGtQpruCvgoZaGyKG3PTw86QSJB3w12mMddqFd",
       "notionalPerContractMicroUsdc": 100000000,
       "capBps": 300,
       "rMaxMicroUsdc": 3000000,
       "txSignatures": {
-        "initializeMarket": "2FhbPoE91HpkiTBT6aj3ogUcVXj43y4MHR9cYDBPubeMCNV31rfXXygohUsLNHmqfR8zDgVFfkToFynTP8RWMPKh",
-        "initializeOrderBook": "5twB41PndPksAh6Dd2zXrFxnTLHBoW72dEuAjFPkSF186HEKoESMU1H6AXkAn5XaccTmJmCP75fKoW8EEr2EGBK9",
-        "bootstrapQuotesBatch1": "2fchNtGqSJswbACaBfN2D7cG5bEsG9WwiNh5rswDk9BSZLKG4AJHdkBRpJdWDzGtvLLRk5hncGFckRBR7ZgExBF",
-        "bootstrapQuotesBatch2": "esG4JAvHNSj7sRVVGmjpWk9UiazvpNgmNornW4Z2ReTAFoAhA85NUAH9qKhGS4m6GqQj5XBizfBBfg229V9m7ye"
+        "initializeMarket": "2v5Fsa19KN37SPgEC3aDUxnGH2S4Aovg7FsuCQL7125FTkrWFdShQZ9s2tDfV2uygKSvtZmjQp3qiodZz7T4j9qD",
+        "initializeOrderBook": "3d8QeNTPBKkJqm8tCyqPvXD6EQjPSiru9WawGgNZXEEP9eDgAS81mtPtrHdePVGfZacunSr7XeCtQz9WcZM9Acra",
+        "bootstrapQuotesBatch1": "2WhKt63bMnbjBL5ApjKxeu1KEGRkXnw6mnPgFepWM6PZKnuNmCp3pWKF14gkgD7kCEambZSbjaq3R7LWA2shs9od",
+        "bootstrapQuotesBatch2": "me3Z2r4wKUm9egG27ag3qiCZGcgb39iEb1hmJJbgX3d12c1xfBWCgXPh9nLDzNAiewhURgxi5w8bnjtW7TgCN43"
       }
     },
     "fastDemoSol": {
@@ -112,23 +112,23 @@
       "name": "USDC-collateral shorts (14-Day Judging Market)",
       "accumulatorScope": "USDC Custody fundingRateState.cumulativeInterestRate (USDC-collateral shorts only — excludes USDT/JupUSD shorts)",
       "custody": "4Spvc9JFXiHFzcefsoqiMy6gXrNvqdKzcajYv4RnvrMV",
-      "epochStartSeed": 1796665652,
-      "market": "J7U4HWYNdWSybiG1XmXnXKDeTKNcpuRoSVaujxMMrBzX",
-      "orderBook": "3BkXXJuHgF7grtEXSuTBfCUxgfwPaHiC8wv465RyoNwc",
-      "settlementVault": "Fr6gMtnsrksSrQpRSy9NCEREScqfJHNKmSZ6hkwUgHdJ",
-      "longMint": "eRPcy1G8QtEYuPJHcJBcP7yX7Eh6AhdfSfed57DAxBY",
-      "shortMint": "5gwprcVbNCz2yG1UmnQnzXBd5ed7KGsR3CwpPf5XJegX",
-      "usdcEscrowVault": "J82w1ktb2VnkngZu8GTemKcrFBkiQKTvTSgN8AZDZuxc",
-      "longEscrowVault": "7ykEPGxAF4oSFncyM1jVMy1uiYP7qAi1z9BYtYb4AnLb",
-      "shortEscrowVault": "4E4LkFkA5Cou5uD8vaFBWiPUDGSFsif4zaWPmGz9yTQs",
+      "epochStartSeed": 1796730429,
+      "market": "8z8oGSQwtjbyGpooUerePjEjKgrFmtwWxWjqRvjzRvwW",
+      "orderBook": "J6rEquLSCnwnisogrg8G7j7dvse7ixUdg22vAmfwdija",
+      "settlementVault": "CSmvYHLJjM1kXQVwWgnyarzc4UvMwBVdFiBK8ZbhwBFX",
+      "longMint": "7qKzRurEzJTHB3kjn98ZozFU4vZuC8rYRaLEWiLWko2p",
+      "shortMint": "3aGBfyaumrETqXgGLHfm9W5yUithKmDrfWbasUtCqyuH",
+      "usdcEscrowVault": "PCAgfsCR8ov4vi1SSCDYjivpZtJNitmJnJEfzCYYR2r",
+      "longEscrowVault": "2hdz3HyKgqvJZUDgDvEu5GsnauscW8hgcq3XzEsZfSoF",
+      "shortEscrowVault": "4Q73y3Xj6KXvPCKWV6YN4b9en4wSuqcDpaAwGMxvXcWC",
       "notionalPerContractMicroUsdc": 100000000,
       "capBps": 60,
       "rMaxMicroUsdc": 600000,
       "txSignatures": {
-        "initializeMarket": "48EKzzxv6wgmZDjKxXiwDwnkfat7o9dLqCoTj4rpQ1Pc6hJfqKwcjfogUxFPwrqPc9VM99GncNvkzcf7cLAPBSSB",
-        "initializeOrderBook": "cpeetXGhuBut5fwYywxWu9MUcCuJ6DfM9ab3xeRzApzm5HqxeBSSzDZfuiHDrQjidtGNow4eaMDxycrNDfnM3CN",
-        "bootstrapQuotesBatch1": "2Jc5p2Zhfy8WS4Nsen8CMttxRAdDjKYB5e7XPVSYzEjavdmZp4X3UzxBY2B6u8rg6u8zB4hkQpYMG2vt8nWb3eVo",
-        "bootstrapQuotesBatch2": "237m4am3r57Zbz1ydX7dWHUxtYLadKRyLFwB1kCLZPTPiENA5G4t6qPucKHEF5q6sRv92eYFYRuUigoLPJcJVKc1"
+        "initializeMarket": "24RJPX1meEWi2zF32WmpNSGfaV3QBXhixoY6iTeYk66yEjZAcRoUJdfJsFmMz7EpGE1gdGn8agSi35oZT5Cjp5WG",
+        "initializeOrderBook": "5S37jQ8wx5oHLyPaoY8euPBCp9c7GgL3X6dtsqVnZFM9iZcaeqRuak3TeiB3n2cdxo5ZwGiM1Rx9UaaNGhZJYJvv",
+        "bootstrapQuotesBatch1": "619MBXUMxHgpgmosXnyqMpkfDwLyiHecRitXzCBTZdpU2iEGhsa5vQcjp5xrSbqCKqswzFV1JtDW281HYMENm44X",
+        "bootstrapQuotesBatch2": "2CTRGbv4ePitaDu7Au8goSyE6iqKjE4wJPrDx7oticjkqy45k2PMySV4AFyU2AmCGPgyzLYTaRcR3aep23FdVPRV"
       }
     }
   }

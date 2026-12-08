@@ -25,3 +25,4 @@ app/playwright-report/
 # Misc
 .DS_Store
 *.log
+demo/
